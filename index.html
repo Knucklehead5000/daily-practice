@@ -82,7 +82,11 @@ html,body{margin:0;min-height:100%;background:linear-gradient(165deg,var(--bg),v
 .orb{position:fixed;width:360px;height:360px;border-radius:50%;filter:blur(70px);opacity:.5;z-index:0;pointer-events:none}
 .o1{top:-110px;left:-120px;background:var(--orb1)}
 .o2{bottom:-120px;right:-130px;background:var(--orb2);opacity:.4}
-#app{position:relative;z-index:1;max-width:560px;margin:0 auto;padding:max(14px,env(safe-area-inset-top)) 14px calc(40px + env(safe-area-inset-bottom))}
+#app{position:relative;z-index:1;max-width:560px;margin:0 auto;padding:2px 14px calc(40px + env(safe-area-inset-bottom))}
+#top{position:sticky;top:0;z-index:15;padding:max(10px,env(safe-area-inset-top)) 14px 10px;background:color-mix(in srgb,var(--bg) 62%,transparent);-webkit-backdrop-filter:blur(22px) saturate(150%);backdrop-filter:blur(22px) saturate(150%);border-bottom:1px solid var(--glass-line);box-shadow:0 6px 20px rgba(0,0,0,.25)}
+.topin{max-width:560px;margin:0 auto}
+#top .rank{margin-top:0}
+#top .badge{width:44px;height:44px}
 h1,h2,h3,p{margin:0}
 .card{position:relative;background:var(--glass);border:1px solid var(--glass-line);border-radius:20px;padding:14px;margin-top:12px;
   -webkit-backdrop-filter:blur(22px) saturate(150%);backdrop-filter:blur(22px) saturate(150%);
@@ -105,7 +109,9 @@ details.plan{margin-top:10px}
 .themes{display:block}
 details.settings summary{cursor:pointer}
 #nav{position:fixed;left:0;right:0;bottom:0;z-index:20;display:flex;justify-content:center;gap:8px;padding:8px 14px calc(8px + env(safe-area-inset-bottom));background:var(--glass);backdrop-filter:blur(22px) saturate(150%);-webkit-backdrop-filter:blur(22px) saturate(150%);border-top:1px solid var(--glass-line)}
-#nav button{flex:1;max-width:240px;min-height:44px}
+#nav{gap:4px}
+#nav button{flex:1;max-width:140px;min-height:50px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:6px 4px;font-size:11px;border-radius:14px}
+#nav button svg{display:block}
 #nav button.on{background:linear-gradient(180deg,var(--gold-hi),var(--gold) 55%,var(--gold-lo));color:var(--on-accent);font-weight:700;border-color:transparent}
 .big{font-size:30px;font-weight:700}
 #app{padding-bottom:calc(96px + env(safe-area-inset-bottom))!important}
@@ -174,6 +180,7 @@ summary{cursor:pointer;font-weight:650;min-height:32px;display:flex;align-items:
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="gdA" gradientUnits="userSpaceOnUse" x1="6" y1="4" x2="42" y2="44"><stop offset="0" style="stop-color:var(--gold-hi)"/><stop offset=".5" style="stop-color:var(--gold)"/><stop offset="1" style="stop-color:var(--gold-lo)"/></linearGradient><linearGradient id="gdS" gradientUnits="userSpaceOnUse" x1="6" y1="4" x2="42" y2="44"><stop offset="0" stop-color="#ffffff"/><stop offset=".5" stop-color="#c3ccd8"/><stop offset="1" stop-color="#76808f"/></linearGradient></defs></svg>
 <div class="orb o1"></div><div class="orb o2"></div>
+<header id="top"></header>
 <div id="app"></div>
 <nav id="nav"></nav>
 <div id="player" hidden></div>
@@ -563,9 +570,46 @@ function barChart(vals,labels,opt){
   s+=`<text x="${L-4}" y="${Y(0)+3}" font-size="9" text-anchor="end" fill="currentColor">0</text>`;
   return s+'</svg>';
 }
+function drawTop(){
+  const el=document.getElementById('top');if(!el)return;
+  const k=todayKey();
+  const ri=Math.min(RANKS.length-1,Math.max(S.bestRank||0,rankIdx(S.points))),R=RANKS[ri],N=RANKS[ri+1];
+  const pct=N?Math.max(0,Math.min(100,(S.points-R.min)/(N.min-R.min)*100)):100;
+  el.innerHTML=`<div class="topin"><div class="rank${R.metal==='silver'?' silver':''}"><div class="badge">${badge(ri,44)}</div><div style="min-width:0"><b>${R.n}</b><div class="muted small">${fromKey(k).toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'})}</div></div><span class="pts" style="margin-left:auto"><b class="gold">${S.points}</b> pts</span></div>
+    <div class="bar" style="margin-top:8px"><i style="width:${pct}%"></i></div>
+    <div class="small muted" style="margin-top:4px">${N?`${N.min-S.points>0?N.min-S.points:0} points to ${N.n}`:'Highest rank reached'}${S.points<R.min?' · rank holds while points rebuild':''}</div></div>`;
+}
+function renderWater(){
+  const k=todayKey(),d=day(k),n=d.water||0,g=S.waterGoal;
+  const wa7=waterAvg(7),wa30=waterAvg(30),days14=lastDays(14);
+  const wv=days14.map(x=>((S.days[x]||{}).water)||0),wl=days14.map(x=>String(fromKey(x).getDate()));
+  return `<div class="card"><div class="eyebrow">Water today</div>
+    <div class="row" style="align-items:baseline;gap:8px;margin-top:4px"><span class="big" style="font-size:44px">${n}</span><span class="muted">of ${g} glasses${n>=g?' ✓':''}</span></div>
+    <div class="dots" style="margin-top:10px">${Array.from({length:Math.max(g,n)},(_,i)=>`<div class="dot ${i<n?'f':''}"></div>`).join('')}</div>
+    <div class="seg"><button class="primary" data-act="water" data-v="1">+ glass</button><button data-act="water" data-v="-1" style="flex:0 0 64px;min-width:0">−</button></div>
+    <div class="small muted" style="margin-top:8px">First glass with coffee. Check again at supper. Reaching ${g} earns ${GAIN} points.</div></div>
+  <div class="card"><div class="eyebrow">Averages</div>
+    <div class="row" style="gap:18px;margin-top:4px"><div><span class="big">${wa7==null?'–':wa7.toFixed(1)}</span><div class="small muted">glasses a day, last 7</div></div><div><span class="big">${wa30==null?'–':wa30.toFixed(1)}</span><div class="small muted">last 30</div></div></div>
+    <div style="margin-top:8px">${barChart(wv,wl,{goal:g})}</div><div class="small muted">Last 14 days. Dashed line is your goal of ${g}.</div></div>
+  <div class="card"><div class="row"><span>Daily goal</span><button data-act="goal" data-v="-1" style="min-width:48px">−</button><b>${g}</b><button data-act="goal" data-v="1" style="min-width:48px">+</button><span>glasses</span></div></div>`;
+}
+function renderSettings(){
+  const th=THEMES.find(x=>x.id===(S.theme||'slate'))||THEMES[0];
+  return `<div class="card"><div class="eyebrow">Theme · ${th.n}</div><div class="row" style="gap:12px;margin-top:10px">${THEMES.map(t=>`<button class="sw ${th.id===t.id?'on':''}" data-act="theme" data-v="${t.id}" aria-label="${t.n}" title="${t.n}" style="background:linear-gradient(135deg,${t.b} 50%,${t.a} 50%)"></button>`).join('')}</div></div>
+  <div class="card"><div class="eyebrow">Daily water goal</div><div class="row" style="margin-top:8px"><button data-act="goal" data-v="-1" style="min-width:48px">−</button><b>${S.waterGoal}</b><button data-act="goal" data-v="1" style="min-width:48px">+</button><span>glasses</span></div></div>
+  <div class="card"><div class="eyebrow">Your data</div><div class="small muted" style="margin:4px 0 8px">Everything is stored on this phone only. Copy it to keep a backup.</div><button data-act="export">${showExport?'Hide my data':'Show my data to copy'}</button>
+    ${showExport?`<textarea id="exp" rows="5" readonly onfocus="this.select()">${esc(JSON.stringify(S))}</textarea>`:''}</div>
+  <div class="card"><div class="eyebrow">How points work</div><div class="small muted" style="margin-top:4px">Gain ${GAIN} for each item you finish. Lose ${LOSS} for each required item missed at the end of the day. Your rank never drops, only your points do.</div></div>`;
+}
 function drawNav(){
   const n=document.getElementById('nav');if(!n)return;
-  n.innerHTML=`<button class="${view==='today'?'on':''}" data-act="view" data-v="today">Today</button><button class="${view==='stats'?'on':''}" data-act="view" data-v="stats">Stats</button>`;
+  const I={
+   today:'<path d="M5 12.5l4.2 4.2L19 7"/><circle cx="12" cy="12" r="9.5"/>',
+   water:'<path d="M12 3c3.5 4.2 6 7.2 6 10.2A6 6 0 0 1 6 13.2C6 10.2 8.5 7.2 12 3z"/>',
+   stats:'<path d="M5 20V11M12 20V5M19 20v-6"/>',
+   settings:'<path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2.2"/><circle cx="8" cy="17" r="2.2"/>'};
+  const T=[['today','Today'],['water','Water'],['stats','Stats'],['settings','Settings']];
+  n.innerHTML=T.map(([v,l])=>`<button class="${view===v?'on':''}" data-act="view" data-v="${v}"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${I[v]}</svg><span>${l}</span></button>`).join('');
 }
 function renderStats(){
   const t=todayKey(),sw=S.startWeight||START_WEIGHT,w=S.weight||sw;
@@ -581,7 +625,7 @@ function renderStats(){
   const elapsed=Math.max(1,Math.round((fromKey(t)-fromKey(S.start))/864e5)+1);
   const wLabels=lastDays(8).map((_,i)=>fromKey(addDays(mon,-7*(7-i))).toLocaleDateString(undefined,{month:'numeric',day:'numeric'}));
   const pace=(()=>{const e=Math.max(1,(fromKey(t)-fromKey(S.start))/864e5),tot=(fromKey(GOAL.date)-fromKey(S.start))/864e5;return sw-(sw-GOAL.weight)*e/tot;})();
-  let h=`<div class="card head"><div class="eyebrow">Statistics</div><div class="date">Your progress</div><div class="small muted" style="margin-top:4px">Day ${elapsed} · ${daysLeft()} days to Jul 1</div></div>`;
+  let h=`<div class="small muted" style="margin-top:12px">Day ${elapsed} of your plan · ${daysLeft()} days to Jul 1</div>`;
   h+=`<div class="stats"><div class="stat"><b>${st.cur}</b><span>day streak</span></div><div class="stat"><b>${st.best}</b><span>best streak</span></div><div class="stat"><b>${totalWo}</b><span>workouts</span></div></div>`;
   // weight
   h+=`<div class="card"><div class="eyebrow">Weight</div>
@@ -618,8 +662,10 @@ function renderStats(){
 
 /* ---------- render ---------- */
 function render(){
-  drawNav();
+  drawNav();drawTop();
   if(view==='stats'){document.getElementById('app').innerHTML=renderStats();return;}
+  if(view==='water'){document.getElementById('app').innerHTML=renderWater();return;}
+  if(view==='settings'){document.getElementById('app').innerHTML=renderSettings();return;}
   const k=todayKey(),d=day(k),items=itemsFor(k);
   const nextId=(items.find(i=>!d.log[i.id])||{}).id;
   const ri=Math.min(RANKS.length-1,Math.max(S.bestRank||0,rankIdx(S.points))),R=RANKS[ri],N=RANKS[ri+1];
@@ -631,14 +677,6 @@ function render(){
 
   let h='';
   const th=THEMES.find(x=>x.id===(S.theme||'slate'))||THEMES[0];
-  // header
-  h+=`<div class="card head">
-    <div class="eyebrow">${fromKey(k).toLocaleDateString(undefined,{weekday:'long'})}</div>
-    <div class="date">${fromKey(k).toLocaleDateString(undefined,{month:'long',day:'numeric'})}</div>
-    <div class="rank${R.metal==='silver'?' silver':''}"><div class="badge">${badge(ri,54)}</div><div><b>${R.n}</b><div class="muted small">${R.note}</div></div><span class="pts" style="margin-left:auto"><b class="gold">${S.points}</b> pts</span></div>
-    <div class="bar"><i style="width:${pct}%"></i></div>
-    <div class="small muted" style="margin-top:6px">${N?`${N.min-S.points>0?N.min-S.points:0} points to ${N.n}`:'Highest rank reached'}${S.points<R.min?' · rank holds while points rebuild':''}</div>
-  </div>`;
   if(toast){h+=`<div class="toast">${esc(toast)}</div>`;toast='';}
   if(slipped)h+=`<div class="banner"><b>Yesterday's workout slipped.</b> One miss is data, two is a pattern. Today's 20 minutes is the whole job.</div>`;
 
@@ -734,12 +772,7 @@ function render(){
 
   if(allDone)h+=`<div class="toast" style="background:var(--ok-bg);border-color:var(--green)">Day complete. Nothing left to prove tonight.</div>`;
 
-  h+=`<details class="card settings" ${settingsOpen?'open':''} ontoggle="settingsOpen=this.open"><summary>Settings</summary>
-    <div class="eyebrow" style="margin-top:10px">Theme · ${th.n}</div><div class="row" style="gap:12px;margin-top:8px">${THEMES.map(t=>`<button class="sw ${th.id===t.id?'on':''}" data-act="theme" data-v="${t.id}" aria-label="${t.n}" title="${t.n}" style="background:linear-gradient(135deg,${t.b} 50%,${t.a} 50%)"></button>`).join('')}</div>
-    <div class="row" style="margin-top:14px"><span>Water goal</span><button data-act="goal" data-v="-1" style="min-width:48px">−</button><b>${S.waterGoal}</b><button data-act="goal" data-v="1" style="min-width:48px">+</button><span>glasses</span></div>
-    <div style="margin-top:12px"><button data-act="export">${showExport?'Hide my data':'Show my data to copy'}</button></div>
-    ${showExport?`<textarea id="exp" rows="5" readonly onfocus="this.select()">${esc(JSON.stringify(S))}</textarea>`:''}</details>
-  <div class="foot small muted">Gain ${GAIN} for each item, lose ${LOSS} for each one missed at day's end.<br>Rank never drops. Only points do.</div>`;
+  h+=`<div class="foot small muted">Gain ${GAIN} for each item, lose ${LOSS} for each one missed at day's end.<br>Rank never drops. Only points do.</div>`;
   document.getElementById('app').innerHTML=h;
   const keep=window.__scroll;
 }
