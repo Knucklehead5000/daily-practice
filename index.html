@@ -110,6 +110,21 @@ details.plan{margin-top:10px}
 details.settings summary{cursor:pointer}
 #nav{position:fixed;left:0;right:0;bottom:0;z-index:20;display:flex;justify-content:center;gap:8px;padding:8px 14px calc(8px + env(safe-area-inset-bottom));background:var(--glass);backdrop-filter:blur(22px) saturate(150%);-webkit-backdrop-filter:blur(22px) saturate(150%);border-top:1px solid var(--glass-line)}
 #nav{gap:4px}
+.optbtn{display:block;width:100%;text-align:left;margin-top:8px;padding:10px 12px;min-height:0}
+.optbtn b{font-size:15px}
+.breath{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;height:210px}
+#bc{width:150px;height:150px;border-radius:50%;background:radial-gradient(circle at 35% 30%,var(--gold-hi),var(--gold) 55%,var(--gold-lo));box-shadow:0 0 40px color-mix(in srgb,var(--gold) 45%,transparent);transform:scale(.55)}
+.card.flow summary{cursor:pointer}
+.frow{display:flex;align-items:center;gap:10px;padding:7px 0}
+.frow.now{background:var(--warn-bg);border-radius:12px;margin:0 -8px;padding:7px 8px}
+.ftime{width:64px;font-size:12px;color:var(--muted);flex:none}
+.fdot{width:20px;height:20px;border-radius:50%;border:2px solid var(--line);display:grid;place-items:center;font-size:12px;flex:none}
+.frow.info .fdot{width:8px;height:8px;margin:0 6px;border:none;background:var(--line)}
+.frow.done .fdot{background:var(--green);border-color:var(--green);color:var(--on-done)}
+.frow.miss .fdot{border-color:var(--warn-line);border-style:dashed}
+.frow.info:not(.now){opacity:.75}
+.fl{flex:1;font-size:14px}
+.fnow{font-size:10px;letter-spacing:.08em;color:var(--gold);font-weight:700}
 #nav button{flex:1;max-width:140px;min-height:50px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:6px 4px;font-size:11px;border-radius:14px}
 #nav button svg{display:block}
 #nav button.on{background:linear-gradient(180deg,var(--gold-hi),var(--gold) 55%,var(--gold-lo));color:var(--on-accent);font-weight:700;border-color:transparent}
@@ -225,9 +240,11 @@ const ITEMS=[
   {id:'wake',title:'Up by 7:15',time:'7:15 am',wk:true,kind:'check',sub:'Dog out, coffee, then shower and dress before 8:30.'},
   {id:'workout',title:'Workout',time:'9:00 – 10:30',kind:'workout'},
   {id:'meal1',title:'First meal',time:'11:00 am',kind:'meal',guide:'meal1'},
+  {id:'reset',title:'Mid-day reset',time:'1:00 pm',kind:'routine',alwaysBonus:true},
   {id:'water',title:'Water',time:'all day',kind:'water'},
   {id:'meal2',title:'Supper',time:'evening',kind:'meal',guide:'meal2'},
   {id:'review',title:'Evening review',time:'9:00 pm',kind:'review'},
+  {id:'winddown',title:'Wind-down',time:'10:15 pm',kind:'routine',alwaysBonus:true},
   {id:'lights',title:'Lights out',time:'11:00 pm',kind:'check',weekendBonus:true,sub:'Phone down, TV off. Music is fine with the screen off.'}
 ];
 const PROMPTS=[
@@ -260,10 +277,24 @@ const GUIDE={
 };
 const DAY_TARGET='Day targets (estimates for 220 lb, 5\u20199\u201d, 52, desk job): about 1,700–1,800 kcal and 130 g protein. That is roughly 1.2 lb a week, which matches your July 1 goal. Rough split: first meal 370 (+ add-on), supper 650–750, one snack 150–250 with 20–30 g protein.';
 const PRE={
-  workout:'Only the first 20 minutes are on the table. Starting is the whole job. Quitting at 20 is allowed.',
-  meal:'Decide the portion once, at the plate, before the first bite. Then eat without negotiating.',
-  review:'No scoring yourself. Just look at the day honestly, like a fair judge, then close it.'
+  wake:'I get up every morning at 7:15 so I can shower and present myself for the day. A clean, groomed appearance ignites confidence.',
+  water:'Keep drinking that water. It cleanses the body, makes your skin look healthier and keeps you hydrated through the night.',
+  workout:'Workout today. This is the only way you are going to fit into those jeans and dress shirts. Your waistline needs to be trimmed. Can\u2019t do the full session? The 10-minute walk still counts.',
+  meal:'Make good food choices. You are what you eat. Decide the portion once, at the plate, before the first bite.',
+  review:'No scoring yourself. Just look at the day honestly, like a fair judge, then close it.',
+  reset:'Two minutes now saves the afternoon. You can\u2019t control the workload, only how you meet it.',
+  winddown:'The day is done and nothing you do now improves it. Give your body permission to power down.'
 };
+const TAKEOUT=[
+  ['Decide before you order.','Look at the menu first, pick your meal, and stick to it. Aim for the supper target: about 650 to 750 kcal and 45 to 55 g protein.'],
+  ['Protein first.','Grilled chicken, steak, fish, eggs, or a lean burger patty. Add vegetables or a side salad.'],
+  ['Pick one treat, not three.','Fries, a sugary drink or dessert: choose one. Water, unsweetened tea or diet soda for the drink.'],
+  ['Burgers.','One patty, skip the combo. Bun is fine. Ask for sauce on the side, or none. Salad or half the fries.'],
+  ['Pizza.','Two slices of thin crust plus a side salad. Stop before the third slice.'],
+  ['Asian.','Pick protein and vegetable dishes. One fist of steamed rice. Skip deep-fried and sweet-sauce dishes, and keep sauce on the side.'],
+  ['Half-box rule.','If the portion is huge, pack half away before you start eating.'],
+  ['If it goes off plan.','Eat the next meal on plan. Do not skip meals to make up for it, and do not call the whole day lost.']
+];
 const REVIEW_QS=['What did I do well today?','What did I do badly, or could I have done better?','What did I leave undone, and what is the first step tomorrow?'];
 
 /* ---------- date helpers ---------- */
@@ -281,6 +312,7 @@ function fresh(){return {start:todayKey(),points:0,bestRank:0,settled:null,days:
 function load(){try{const s=JSON.parse(localStorage.getItem(LS));if(s&&s.days)return s;}catch(e){}return fresh();}
 let S=load();
 if(!S.startWeight){S.startWeight=START_WEIGHT;if(!S.weight)S.weight=START_WEIGHT;}
+if(!S.weeks)S.weeks={};
 function applyTheme(){
   const t=THEMES.find(x=>x.id===S.theme)||THEMES[0];
   document.documentElement.setAttribute('data-theme',t.id);
@@ -303,6 +335,7 @@ function itemsFor(k){
   return ITEMS.filter(i=>!(i.wk&&we)).map(i=>{
     const o={...i,bonus:false};
     if(i.weekendBonus&&we)o.bonus=true;
+    if(i.alwaysBonus)o.bonus=true;
     if(i.id==='workout'&&we){
       o.title='Workout or walk';o.time='any time today';
       // one workout either weekend day: Saturday is a bonus, Sunday is required only if Saturday was skipped
@@ -395,6 +428,9 @@ const REST=45;
 function weekIdx(k){return Math.max(0,Math.floor((fromKey(k)-fromKey(S.start))/(7*864e5)));}
 function planFor(k){return WEEKPLAN[dow(k)];}
 function buildSteps(pid,mode,wk){
+  if(mode==='10')return [
+    {t:'timed',phase:'Walk',n:'Walk outside',how:'Step out the door, easy pace, head up, shoulders down. Look at the sky and breathe in the fresh air. If it is dangerously cold, walk the house or hallway and open a door for two minutes of fresh air instead.',ankle:'Flat, clear ground and supportive shoes. Slow down or stop if the ankle aches.',sec:600},
+    {t:'timed',phase:'Cool-down',n:COOL[0].n,how:COOL[0].how,ankle:COOL[0].ankle,sec:40}];
   const P=PLANS[pid],full=mode==='full',st=[];
   const warm=full?WARM:WARM.slice(0,3), cool=full?COOL:[COOL[0],COOL[1],COOL[3]];
   warm.forEach(m=>st.push({t:'timed',phase:'Warm-up',n:m.n,how:m.how,ankle:m.ankle,sec:m.sec}));
@@ -418,6 +454,7 @@ function buildSteps(pid,mode,wk){
 }
 function planPreview(k,mode){
   const pid=planFor(k),P=PLANS[pid],wk=weekIdx(k),full=mode==='full';
+  if(mode==='10')return {title:'Walk outside',lines:['10 minutes outdoors at an easy pace','Fresh air resets the mood','One gentle calf stretch to finish'],pid};
   if(P.kind==='walk')return {title:P.n,lines:[`${full?25:15}-minute easy walk`,'Then a short calf, hamstring and chest stretch']};
   const lines=[`Warm-up: ${full?5:3} gentle moves (about ${full?4:2} min)`];
   const list=full?P.full:P.short;
@@ -436,7 +473,7 @@ function openPlayer(){
   enterStep();
 }
 function enterStep(){
-  clearInterval(TM);const s=G.steps[G.i];
+  clearInterval(TM);G.ph=null;const s=G.steps[G.i];
   if(!s){finishPlayer();return;}
   G.end=(s.t==='timed'||s.t==='rest')?Date.now()+s.sec*1000:null;
   drawPlayer();
@@ -445,6 +482,7 @@ function enterStep(){
 function tickPlayer(){
   const left=Math.max(0,Math.ceil((G.end-Date.now())/1000)),el=document.getElementById('pt');
   if(el)el.textContent=fmt(left);
+  {const cs=G.steps[G.i];if(cs&&cs.pace)breathe(cs,cs.sec-left);}
   if(left<=0){beep();playerNext();}
 }
 function playerNext(){if(!G)return;G.i++;enterStep();}
@@ -452,10 +490,11 @@ function playerBack(){if(!G)return;G.i=Math.max(0,G.i-1);enterStep();}
 function playerAdd(){if(G&&G.end){G.end+=15000;}}
 function closePlayer(){clearInterval(TM);G=null;const p=document.getElementById('player');p.hidden=true;p.innerHTML='';render();}
 function finishPlayer(){
-  clearInterval(TM);const k=todayKey(),first=!day(k).log.workout;
-  if(first)setLog(k,'workout',GAIN,'guided:'+G.pid+':'+G.mode);
+  clearInterval(TM);const k=todayKey(),id=G.item||'workout',first=!day(k).log[id];
+  if(first)setLog(k,id,GAIN,G.item?('routine:'+G.rid):('guided:'+G.pid+':'+G.mode));
+  const msg=G.item?'Nice. You gave yourself a reset. Back to the day.':'That was the hard part. Nothing left to prove today.';
   G.done=true;
-  document.getElementById('player').innerHTML=`<div class="pl-in"><div class="card" style="text-align:center;margin-top:30vh"><div class="t" style="font-size:22px">Session complete</div><p class="muted" style="margin-top:8px">${first?'+10 points. ':''}That was the hard part. Nothing left to prove today.</p><div class="seg"><button class="primary" data-act="p-quit">Back to today</button></div></div></div>`;
+  document.getElementById('player').innerHTML=`<div class="pl-in"><div class="card" style="text-align:center;margin-top:30vh"><div class="t" style="font-size:22px">${G.item?'Done':'Session complete'}</div><p class="muted" style="margin-top:8px">${first?'+10 points. ':''}${msg}</p><div class="seg"><button class="primary" data-act="p-quit">Back to today</button></div></div></div>`;
 }
 function drawPlayer(){
   const s=G.steps[G.i],total=G.steps.length,pct=Math.round(G.i/total*100);
@@ -463,7 +502,7 @@ function drawPlayer(){
   if(s.t==='rest'){
     body=`<div class="eyebrow">Rest</div><div class="pl-big" id="pt">${fmt(s.sec)}</div><p class="muted">Shake it out, breathe. Next: ${esc((G.steps[G.i+1]||{}).n||'finish')}.</p>`;
   }else if(s.t==='timed'){
-    body=`<div class="eyebrow">${esc(s.phase)}</div><div class="t" style="font-size:22px;margin-top:4px">${esc(s.n)}</div><div class="pl-big" id="pt">${fmt(s.sec)}</div><p>${esc(s.how)}</p>${s.ankle?`<div class="nudge"><b>Ankle:</b> ${esc(s.ankle)}</div>`:''}`;
+    body=`<div class="eyebrow">${esc(s.phase)}</div><div class="t" style="font-size:22px;margin-top:4px">${esc(s.n)}</div><div class="pl-big" id="pt">${fmt(s.sec)}</div>${s.pace?'<div class="breath"><div id="bc"></div><div id="bl" class="small muted">Get ready</div></div>':''}<p>${esc(s.how)}</p>${s.ankle?`<div class="nudge"><b>Ankle:</b> ${esc(s.ankle)}</div>`:''}`;
   }else{
     body=`<div class="eyebrow">${esc(s.phase)} · set ${s.setNo} of ${s.sets}</div><div class="t" style="font-size:22px;margin-top:4px">${esc(s.n)}</div><div class="pl-big" style="font-size:44px">${esc(s.reps)}</div><p>${esc(s.how)}</p><div class="small muted" style="margin-top:8px">Pick a weight where the last two reps are hard but your form stays clean.</div>${s.ankle?`<div class="nudge"><b>Ankle:</b> ${esc(s.ankle)}</div>`:''}`;
   }
@@ -634,7 +673,7 @@ function renderStats(){
     <div class="small muted">${pct.toFixed(0)}% of the way · ${toGo.toFixed(1)} lb to ${GOAL.weight}${w<=pace?' · ahead of the target pace':' · target pace is about '+pace.toFixed(1)+' lb today'}</div>
     <div style="margin-top:10px">${weightChart()}</div>
     <div class="small muted">Gold line is your weigh-ins. Dashed line is the pace that reaches ${GOAL.weight} lb by Jul 1. </div>
-    <div class="row" style="margin-top:10px"><input id="wt" type="number" inputmode="decimal" step="0.1" placeholder="Add today's weigh-in (lb)"><button id="wtb">Save</button></div></div>`;
+    <div class="row" style="margin-top:10px"><input id="wt" type="number" inputmode="decimal" step="0.1" placeholder="Add a weigh-in (lb)"><button id="wtb">Save</button></div></div>`;
   // workouts
   h+=`<div class="card"><div class="eyebrow">Workout consistency</div>
     <div class="small muted" style="margin:4px 0 8px">Last 12 weeks. Gold = trained, grey = showed up but no workout, red = weekday missed.</div>${heatmap()}
@@ -650,7 +689,7 @@ function renderStats(){
   h+=`<div class="card"><div class="eyebrow">Daily points</div><div class="small muted" style="margin:4px 0 6px">Last 14 days, finished days only. Red days cost points.</div>${barChart(pv,wl)}<div class="small muted">Total ${S.points} pts · ${(RANKS[Math.max(S.bestRank||0,rankIdx(S.points))]||RANKS[0]).n}</div></div>`;
   // habits
   h+=`<div class="card"><div class="eyebrow">Habit scorecard</div><div class="small muted" style="margin:4px 0 10px">Share of required days you completed, last 14 days.</div>`;
-  ITEMS.forEach(it=>{
+  ITEMS.filter(i=>!i.alwaysBonus).forEach(it=>{
     let req=0,done=0;
     days14.forEach(k=>{if(k>=S.start&&k<t){const o=itemsFor(k).find(i=>i.id===it.id);if(o&&!o.bonus){req++;if((S.days[k]||{log:{}}).log[it.id])done++;}}});
     const p=req?Math.round(done/req*100):null;
@@ -660,6 +699,122 @@ function renderStats(){
   return h;
 }
 
+/* ---------- stress routines: mid-day reset and wind-down ---------- */
+const ROUTINES={
+ reset:{title:'Mid-day reset',opts:[
+  {id:'box',n:'Box breathing',min:3,blurb:'Slows your heart rate. Best when you feel wound up.',steps:[
+    {n:'Settle in',sec:30,how:'Sit tall with your feet flat and shoulders down. Put the phone face down.'},
+    {n:'Box breathing',sec:150,pace:[4,4,4,4],how:'In through the nose for 4, hold 4, out for 4, hold 4. Let the circle lead.'}]},
+  {id:'air',n:'Fresh air and stretch',min:5,blurb:'Step away from the desk. Best when you feel stuck or stiff.',steps:[
+    {n:'Step outside or open a window',sec:60,how:'Face the daylight and take slow breaths of fresh air. If it is too cold, stand by the open door for a minute.'},
+    {n:'Neck and shoulders',sec:60,how:'Ear toward one shoulder, then the other. Then roll the shoulders back slowly.'},
+    {n:'Chest opener',sec:60,how:'Hands behind your back or forearms on a door frame. Open the chest and look up.'},
+    {n:'Ankle pumps and calf raises',sec:60,how:'Hold a wall. Point and flex each foot, then do slow calf raises.',ankle:'Gentle range only. Stop on sharp pain.'},
+    {n:'View from above',sec:60,how:'Picture today from far above, as Marcus Aurelius did. How big is the worry from there? Pick one small next action and go back to work.'}]},
+  {id:'control',n:'Control check',min:2,blurb:'A Stoic sort. Best when something is bugging you.',steps:[
+    {n:'Name it',sec:40,how:'What is bothering me right now? Say it in one sentence.'},
+    {n:'Sort it',sec:40,how:'Is it up to me or not? Other people, opinions, the past and the outcome are not. My next action and my attitude are.'},
+    {n:'Choose one move',sec:40,how:'If it is up to me, what is the next small action? If not, let it go. Breathe out slowly.'}]}]},
+ winddown:{title:'Wind-down',opts:[
+  {id:'full',n:'Screens-off wind-down',min:10,blurb:'Dim, stretch, breathe, set up tomorrow.',steps:[
+    {n:'Dim the lights, phone away',sec:60,how:'TV off and bright lights off. Phone on the charger across the room or face down. Music is fine with the screen off.'},
+    {n:'Seated forward fold',sec:60,how:'Sit on the bed or mat with your legs out. Hinge forward with a soft back and let your arms hang.'},
+    {n:'Hip and glute stretch',sec:90,how:'On your back, ankle over the opposite knee, hug the thigh in. Switch sides halfway.',ankle:'Skip it if it twists the right ankle.'},
+    {n:'Spinal twist',sec:90,how:'On your back, drop both knees to one side with arms wide. Switch sides halfway.'},
+    {n:'Slow breathing',sec:180,pace:[4,7,8,0],how:'In through the nose for 4, hold for 7, out through the mouth for 8. If that is too long, shorten all three evenly.'},
+    {n:'Tomorrow’s one thing',sec:60,how:'Name the one thing you control tomorrow, like starting the workout at 9. That is all you need to decide tonight.'},
+    {n:'Let the day go',sec:60,how:'Think of one thing you did well today. You did enough. Lights out when you are ready.'}]},
+  {id:'breath',n:'Slow breathing',min:5,blurb:'The shortest way to power down.',steps:[
+    {n:'Get comfortable',sec:30,how:'Lie down or sit back. Phone down, lights low.'},
+    {n:'Slow breathing',sec:270,pace:[4,7,8,0],how:'In through the nose for 4, hold for 7, out through the mouth for 8. If that is too long, shorten all three evenly.'}]},
+  {id:'scan',n:'Body scan',min:5,blurb:'Relax one part at a time.',steps:[
+    {n:'Get comfortable',sec:30,how:'Lie down, close your eyes, and let your breathing slow.'},
+    {n:'Feet and ankles',sec:45,how:'Notice them. Let them go heavy and soft.'},
+    {n:'Legs',sec:45,how:'Calves, knees, thighs. Release any tension you find.'},
+    {n:'Hips and back',sec:45,how:'Let the bed hold the weight of your back.'},
+    {n:'Belly and chest',sec:45,how:'Let the breath move your belly. Nothing to fix.'},
+    {n:'Hands, arms, shoulders',sec:45,how:'Drop the shoulders away from your ears. Open the hands.'},
+    {n:'Face and jaw',sec:45,how:'Unclench the jaw. Soften the eyes and the forehead.'}]}]}
+};
+function openRoutine(item,oid){
+  const R=ROUTINES[item],o=R.opts.find(x=>x.id===oid);if(!o)return;
+  G={item,rid:oid,pid:null,mode:null,steps:o.steps.map(s=>({t:'timed',phase:R.title+' · '+o.n,n:s.n,how:s.how,ankle:s.ankle,sec:s.sec,pace:s.pace||null})),i:0,end:null,done:false};
+  enterStep();
+}
+function breathe(s,el){
+  const [a,b,c,d]=s.pace,cyc=a+b+c+d,pos=el%cyc;
+  const ph=pos<a?0:pos<a+b?1:pos<a+b+c?2:3;
+  if(G.ph===ph)return;G.ph=ph;
+  const circ=document.getElementById('bc'),lab=document.getElementById('bl');if(!circ||!lab)return;
+  lab.textContent=['Breathe in','Hold','Breathe out','Hold'][ph];
+  if(ph===0){circ.style.transition='transform '+a+'s ease-in-out';circ.style.transform='scale(1)';}
+  else if(ph===2){circ.style.transition='transform '+c+'s ease-in-out';circ.style.transform='scale(.55)';}
+}
+
+/* ---------- day flow (timeline) ---------- */
+function flowFor(k){
+  const we=isWeekend(k),L=[],P=(m,label,o)=>L.push(Object.assign({m,label},o||{}));
+  if(!we){
+    P(435,'Up',{id:'wake'});P(450,'Shower and dress',{sub:'Clean, groomed, confident'});P(480,'Coffee and the first glass of water');
+    P(510,'Work starts');P(540,'Workout window',{id:'workout',sub:'9:00 to 10:30'});
+  }else{
+    if(dow(k)===0)P(540,'Weekly weigh-in and review',{id:'weekly'});
+    P(600,'Workout or walk',{id:'workout',sub:'any time today'});
+  }
+  P(660,'First meal',{id:'meal1'});P(780,'Mid-day reset',{id:'reset'});P(1050,'Water check',{id:'water'});
+  P(1080,'Supper',{id:'meal2'});P(1260,'Evening review',{id:'review'});P(1335,'Wind-down',{id:'winddown'});P(1380,'Lights out',{id:'lights'});
+  return L.sort((a,b)=>a.m-b.m);
+}
+const fmtClock=m=>{const h=Math.floor(m/60),mm=m%60;return ((h+11)%12+1)+':'+String(mm).padStart(2,'0')+' '+(h>=12?'pm':'am');};
+const fmtIn=m=>m<60?m+' min':Math.floor(m/60)+' h'+(m%60?' '+(m%60)+' min':'');
+function flowState(){
+  const k=todayKey(),d=day(k),rows=flowFor(k),now=new Date(),nm=now.getHours()*60+now.getMinutes();
+  let cur=-1;rows.forEach((r,i)=>{if(r.m<=nm)cur=i;});
+  const done=r=>r.id==='weekly'?!!((S.weeks||{})[reviewWeekKey(k)]||{}).done:(r.id?!!d.log[r.id]:false);
+  return {rows,cur,nm,done};
+}
+function flowSummary(){
+  const f=flowState(),n=f.rows[f.cur+1],c=f.rows[f.cur];
+  if(!n)return 'Day done. Rest well.';
+  return (c?'Now: <b>'+esc(c.label)+'</b> · ':'')+'Next: <b>'+esc(n.label)+'</b> in '+fmtIn(n.m-f.nm);
+}
+function flowRows(){
+  const f=flowState();
+  return f.rows.map((r,i)=>{
+    const dn=f.done(r),past=r.m<f.nm,st=[dn?'done':'',r.id?'item':'info',i===f.cur?'now':'',(past&&r.id&&!dn)?'miss':''].join(' ');
+    return `<div class="frow ${st}"><span class="ftime">${fmtClock(r.m)}</span><span class="fdot">${dn?'✓':''}</span><span class="fl"><b>${esc(r.label)}</b>${r.sub?`<span class="small muted"> · ${esc(r.sub)}</span>`:''}</span>${i===f.cur?'<span class="fnow">NOW</span>':''}</div>`;
+  }).join('');
+}
+
+/* ---------- weekly weigh-in and review ---------- */
+function reviewWeekKey(k){return dow(k)===0?addDays(k,-6):addDays(weekStart(k),-7);}
+function weekRec(wk){if(!S.weeks)S.weeks={};return S.weeks[wk]||(S.weeks[wk]={w:null,review:['','',''],done:false});}
+function weeklyStats(wk,k){
+  const ks=lastDays(7,addDays(wk,6)),past=ks.filter(x=>x>=S.start&&x<k);
+  const wo=ks.filter(x=>((S.days[x]||{log:{}}).log||{}).workout).length;
+  const water=past.length?past.reduce((s,x)=>s+((S.days[x]||{}).water||0),0)/past.length:null;
+  const rates=ITEMS.filter(i=>!i.alwaysBonus).map(it=>{let req=0,dn=0;
+    past.forEach(x=>{const o=itemsFor(x).find(i=>i.id===it.id);if(o&&!o.bonus){req++;if(((S.days[x]||{log:{}}).log||{})[it.id])dn++;}});
+    return {t:it.title.replace(/^Up by.*/,'Wake up'),p:req?dn/req:null};}).filter(r=>r.p!=null).sort((a,b)=>b.p-a.p);
+  return {wo,water,best:rates[0],worst:rates[rates.length-1]};
+}
+function weeklyCard(k){
+  const wk=reviewWeekKey(k),rec=weekRec(wk),st=weeklyStats(wk,k);
+  const lastW=(()=>{const arr=wList();const idx=rec.w!=null?arr.length-2:arr.length-1;return arr[idx]?arr[idx].w:null;})();
+  const diff=(rec.w!=null&&lastW!=null)?rec.w-lastW:null;
+  let h=`<div class="card weekly"><div class="eyebrow">Weekly weigh-in and review</div>
+   <div class="small muted" style="margin:2px 0 8px">Week of ${fromKey(wk).toLocaleDateString(undefined,{month:'short',day:'numeric'})}. Weigh in once a week, same morning, before coffee. Daily weight bounces; the weekly trend is what counts.</div>`;
+  h+=rec.w!=null?`<div class="row" style="align-items:baseline;gap:8px"><span class="big">${rec.w}</span><span class="muted">lb</span>${diff!=null?`<span class="small" style="margin-left:auto;color:${diff<=0?'var(--green)':'var(--gold)'}">${diff<=0?'−':'+'}${Math.abs(diff).toFixed(1)} lb vs last weigh-in</span>`:''}</div>`:'';
+  h+=`<div class="row" style="margin-top:8px"><input id="wwt" type="number" inputmode="decimal" step="0.1" placeholder="${rec.w!=null?'Change this week’s weight (lb)':'This week’s weight (lb)'}"><button id="wwtb">Save</button></div>`;
+  h+=`<div class="stats"><div class="stat"><b>${st.wo}</b><span>workouts</span></div><div class="stat"><b>${st.water==null?'–':st.water.toFixed(1)}</b><span>glasses a day</span></div><div class="stat"><b>${st.best?Math.round(st.best.p*100)+'%':'–'}</b><span>${st.best?esc(st.best.t.toLowerCase()):'best habit'}</span></div></div>`;
+  if(st.worst&&st.best&&st.worst.t!==st.best.t)h+=`<div class="small muted" style="margin-top:8px">Needs attention: <b>${esc(st.worst.t)}</b> (${Math.round(st.worst.p*100)}%).</div>`;
+  if(!rec.done){
+    ['What worked this week?','What got in the way?','One change for next week'].forEach((q,n)=>{h+=`<div class="q"><label for="wk${n}">${q}</label><textarea id="wk${n}" rows="1">${esc(rec.review[n])}</textarea></div>`;});
+    h+=`<div class="seg"><button class="primary" data-act="weekclose">Close the week · +${GAIN}</button></div>`;
+  }else h+=`<div class="small muted" style="margin-top:8px">Week closed. Nice work.</div>`;
+  return h+`</div>`;
+}
+
 /* ---------- render ---------- */
 function render(){
   drawNav();drawTop();
@@ -667,22 +822,24 @@ function render(){
   if(view==='water'){document.getElementById('app').innerHTML=renderWater();return;}
   if(view==='settings'){document.getElementById('app').innerHTML=renderSettings();return;}
   const k=todayKey(),d=day(k),items=itemsFor(k);
-  const nextId=(items.find(i=>!d.log[i.id])||{}).id;
+  const nextId=(items.find(i=>!i.bonus&&!d.log[i.id])||{}).id;
   const ri=Math.min(RANKS.length-1,Math.max(S.bestRank||0,rankIdx(S.points))),R=RANKS[ri],N=RANKS[ri+1];
   const pct=N?Math.max(0,Math.min(100,(S.points-R.min)/(N.min-R.min)*100)):100;
   const prompt=PROMPTS[Math.floor(fromKey(k)/864e5)%PROMPTS.length];
   const yest=S.days[addDays(k,-1)];
-  const slipped=yest&&(yest.missed||[]).includes('workout');
+  const slipped=yest&&(yest.missed||[]).includes('workout'),y2=S.days[addDays(k,-2)],slipped2=slipped&&y2&&(y2.missed||[]).includes('workout');
   const allDone=items.filter(i=>!i.bonus).every(i=>d.log[i.id]);
 
   let h='';
   const th=THEMES.find(x=>x.id===(S.theme||'slate'))||THEMES[0];
   if(toast){h+=`<div class="toast">${esc(toast)}</div>`;toast='';}
-  if(slipped)h+=`<div class="banner"><b>Yesterday's workout slipped.</b> One miss is data, two is a pattern. Today's 20 minutes is the whole job.</div>`;
+  if(slipped&&!d.log.workout)h+=`<div class="banner"><b>${slipped2?'Two misses in a row is how drifting starts.':'Yesterday\u2019s workout slipped.'}</b> Never miss twice. You do not need a perfect day, only ten minutes of fresh air.<div class="seg"><button class="primary" data-act="comeback">Start the 10-minute walk</button></div></div>`;
+  if((dow(k)===0||dow(k)===1)&&!(S.weeks[reviewWeekKey(k)]||{}).done)h+=weeklyCard(k);
+  h+=`<details class="card flow" ${S.flowOpen===false?'':'open'} ontoggle="S.flowOpen=this.open;save()"><summary><span class="eyebrow">Your day</span><div class="small" id="fsum" style="margin-top:4px">${flowSummary()}</div></summary><div id="flow" style="margin-top:8px">${flowRows()}</div></details>`;
 
   // why / progress
   const w=S.weight,sw=S.startWeight;
-  const lbLeft=w?Math.max(0,w-GOAL.weight):null;
+  const lbLeft=w?Math.round(Math.max(0,w-GOAL.weight)*10)/10:null;
   const wpct=(w&&sw&&sw>GOAL.weight)?Math.max(0,Math.min(100,(sw-w)/(sw-GOAL.weight)*100)):0;
   h+=`<div class="card why">
     <div class="eyebrow">Why you're doing this</div>
@@ -694,10 +851,11 @@ function render(){
     </div>
     ${sw?`<div class="bar green"><i style="width:${wpct}%"></i></div><div class="small muted" style="margin-top:6px">Started ${sw} lb · now ${w} lb · goal ${GOAL.weight} lb · ${showedUpDays()} days showing up</div>`:
       `<div class="small muted" style="margin-top:10px">Weigh in once to start tracking distance left.</div>`}
-    <div class="row" style="margin-top:10px"><input id="wt" type="number" inputmode="decimal" step="0.1" placeholder="${w?'Update weight (lb)':'Current weight (lb)'}"><button id="wtb">Save</button></div>
+    <div class="row" style="margin-top:10px"><input id="wt" type="number" inputmode="decimal" step="0.1" placeholder="${w?'Weigh-in (lb)':'Current weight (lb)'}"><button id="wtb">Save</button></div>
   </div>`;
 
   h+=`<details class="card" style="margin-top:12px"><summary class="small">Day targets</summary><div class="small muted" style="margin-top:6px">${esc(DAY_TARGET)}</div></details>`;
+  h+=`<details class="card" style="margin-top:12px"><summary class="small">Takeout guide</summary><div class="small" style="margin-top:6px">${TAKEOUT.map(t=>'<div style="margin-top:6px"><b>'+esc(t[0])+'</b> '+esc(t[1])+'</div>').join('')}</div></details>`;
   h+=`<details class="card" style="margin-top:12px"><summary class="small">The five stages</summary>${RANKS.map((r,i)=>`<div class="row" style="align-items:flex-start;margin-top:10px;gap:12px;${i===ri?'':'opacity:.8'}"><div class="badge" style="width:44px;height:44px">${badge(i,44)}</div><div class="small"><b>${i+1}. ${r.n}</b> <span class="muted">· ${r.min} pts · ${r.sym}</span><div class="muted">${esc(r.mean)}</div></div></div>`).join('')}</details>`;
   // morning intention + stoic prompt
   h+=`<div class="card">
@@ -719,21 +877,28 @@ function render(){
     }else{
       h+=`<div class="chk" style="${done?'':'border-style:dashed'}">${done?'✓':''}</div>`;
     }
-    h+=`<div class="tbody"><div class="row"><span class="t">${esc(i.title)}</span><span class="pts">${i.bonus?'bonus · ':''}${done?'+'+L.pts:(i.bonus?'':'+'+GAIN)}</span></div>
+    h+=`<div class="tbody"><div class="row"><span class="t">${esc(i.title)}</span><span class="pts">${i.bonus?(done?'bonus · ':'bonus +'+GAIN):''}${done?'+'+L.pts:(i.bonus?'':'+'+GAIN)}</span></div>
         <div class="small muted">${esc(i.time)}</div>`;
     if(i.sub)h+=`<div class="small muted">${esc(i.sub)}</div>`;
+    if(i.id==='wake'&&!done)h+=`<div class="nudge">${PRE.wake}</div>`;
+    if(i.kind==='routine'){
+      h+=`<div class="nudge">${PRE[i.id]}</div>`;
+      if(!done){
+        h+=`<div class="small muted" style="margin-top:8px">Pick one:</div>`+ROUTINES[i.id].opts.map(o=>`<button class="optbtn" data-act="routine" data-id="${i.id}" data-v="${o.id}"><b>${esc(o.n)}</b> <span class="small muted">· ${o.min} min</span><div class="small muted">${esc(o.blurb)}</div></button>`).join('')+`<button class="link" data-act="toggle" data-id="${i.id}">Mark done without the app</button>`;
+      }else h+=`<div class="small muted" style="margin-top:6px">Done. <button class="link" data-act="toggle" data-id="${i.id}">undo</button></div>`;
+    }
 
     if(i.kind==='workout'){
       const we=isWeekend(k);
       h+=`<div class="nudge">${PRE.workout}</div>`;
-      h+=`<div class="seg"><button class="${d.mode==='20'?'on':''}" data-act="mode" data-v="20">${we?'20 min walk':'20 min · low day'}</button><button class="${d.mode==='full'?'on':''}" data-act="mode" data-v="full">${we?'30 min walk':'30–35 min · full'}</button></div>`;
+      h+=`<div class="seg"><button class="${d.mode==='10'?'on':''}" data-act="mode" data-v="10">10 min · walk</button><button class="${d.mode==='20'?'on':''}" data-act="mode" data-v="20">${we?'20 min walk':'20 min · low day'}</button><button class="${d.mode==='full'?'on':''}" data-act="mode" data-v="full">${we?'30 min walk':'30–35 min · full'}</button></div>`;
       {const pv=planPreview(k,d.mode);
-       h+=`<details class="plan"><summary class="small">Today: ${esc(pv.title)} · ${d.mode==='20'?'short':'full'} version</summary><ul class="small" style="margin:6px 0 0;padding-left:18px">${pv.lines.map(l=>'<li>'+esc(l)+'</li>').join('')}</ul></details>`;
+       h+=`<details class="plan"><summary class="small">Today: ${esc(pv.title)} · ${d.mode==='10'?'walk':d.mode==='20'?'short':'full'} version</summary><ul class="small" style="margin:6px 0 0;padding-left:18px">${pv.lines.map(l=>'<li>'+esc(l)+'</li>').join('')}</ul></details>`;
        if(!done)h+=`<div class="seg"><button class="primary" data-act="p-open">Start guided session</button></div><div class="small muted" style="margin-top:6px">Guided: timers, rests and stretches. Or tap Done below if you trained without the app.</div>`;}
-      h+=`<div class="seg"><button data-act="toggle" data-id="workout">${done?'Done ✓ (tap to undo)':(d.mode==='20'?'Done: 20-minute workout':(we?'Done: walk':'Done: full workout'))}</button></div>`;
+      h+=`<div class="seg"><button data-act="toggle" data-id="workout">${done?'Done ✓ (tap to undo)':(d.mode==='10'?'Done: 10-minute walk':d.mode==='20'?'Done: 20-minute workout':(we?'Done: 30-minute walk':'Done: full workout'))}</button></div>`;
       if(!done){
         h+=`<button class="link" data-act="excuse">I don't feel like it</button>`;
-        if(openExcuse)h+=`<div class="nudge"><b>“I'm busy.”</b> The 9–10:30 slot is protected. 20 minutes fits inside it.<br><b>“I'm comfortable.”</b> Comfort is the thing you are trading for the jeans and the energy. Trade 20 minutes of it.<br><b>Name it:</b> that voice is Resistance (Pressfield). Motivation is fickle, so use discipline (Jocko).<br><b>Either way:</b> the 20-minute version counts for full points.</div>`;
+        if(openExcuse)h+=`<div class="nudge"><b>“I'm busy.”</b> The 9–10:30 slot is protected. Ten minutes fits inside any day: the walk counts.<br><b>“I'm comfortable.”</b> Comfort is the thing you are trading for the jeans and the energy. Trade ten minutes of it.<br><b>Name it:</b> that voice is Resistance (Pressfield). Motivation is fickle, so use discipline (Jocko).<br><b>Either way:</b> the 10-minute walk counts for full points.</div>`;
       }
     }
     if(i.kind==='meal'){
@@ -756,6 +921,7 @@ function render(){
       h+=`<div class="small">${d.water} of ${S.waterGoal} glasses${d.water>=S.waterGoal?' ✓':''}</div>
         <div class="dots">${Array.from({length:Math.max(S.waterGoal,d.water)},(_,n)=>`<div class="dot ${n<d.water?'f':''}"></div>`).join('')}</div>
         <div class="seg"><button class="primary" data-act="water" data-v="1">+ glass</button><button data-act="water" data-v="-1" style="flex:0 0 64px;min-width:0">−</button></div>
+        <div class="nudge">${PRE.water}</div>
         <div class="small muted" style="margin-top:6px">First glass with coffee. Check again at supper.</div>`;
     }
     if(i.kind==='review'){
@@ -783,6 +949,8 @@ document.addEventListener('click',e=>{
   if(b){
     const a=b.dataset.act,id=b.dataset.id,v=b.dataset.v;
     if(a==='p-open'){openPlayer();return;}
+    else if(a==='comeback'){day(todayKey()).mode='10';save();openPlayer();return;}
+    else if(a==='routine'){openRoutine(id,v);return;}
     else if(a==='p-next'){playerNext();return;}
     else if(a==='p-back'){playerBack();return;}
     else if(a==='p-add'){playerAdd();return;}
@@ -798,8 +966,10 @@ document.addEventListener('click',e=>{
     else if(a==='theme'){S.theme=v;save();applyTheme();render();}
     else if(a==='goal'){const n=S.waterGoal+Number(v);if(n>=1&&n<=20){S.waterGoal=n;save();render();}}
     else if(a==='export'){showExport=!showExport;render();}
+    else if(a==='weekclose'){const r=weekRec(reviewWeekKey(todayKey()));if(!r.done){r.done=true;addPts(GAIN);toast='Week closed. +'+GAIN+' points.';}save();render();}
     return;
   }
+  if(e.target.id==='wwtb'){const n=parseFloat(document.getElementById('wwt').value);if(n>50&&n<600){logWeight(n);weekRec(reviewWeekKey(todayKey())).w=n;save();render();}}
   if(e.target.id==='wtb'){
     const n=parseFloat(document.getElementById('wt').value);
     if(n>50&&n<600){logWeight(n);save();render();}
@@ -809,11 +979,13 @@ document.addEventListener('change',e=>{
   const t=e.target,d=day(todayKey());
   if(t.id==='int'){d.intention=t.value;save();}
   else if(/^rv\d$/.test(t.id)){d.review[Number(t.id[2])]=t.value;save();}
+  else if(/^wk\d$/.test(t.id)){weekRec(reviewWeekKey(todayKey())).review[Number(t.id[2])]=t.value;save();}
 });
 
 settle();
 applyTheme();
 render();
+setInterval(()=>{if(view!=='today'||(G&&!G.done))return;const f=document.getElementById('flow'),m=document.getElementById('fsum');if(f&&m){f.innerHTML=flowRows();m.innerHTML=flowSummary();}},30000);
 if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script>
 </body>
