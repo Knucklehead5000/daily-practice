@@ -104,6 +104,11 @@ details.plan{margin-top:10px}
 /* theme picker */
 .themes{display:block}
 details.settings summary{cursor:pointer}
+#nav{position:fixed;left:0;right:0;bottom:0;z-index:20;display:flex;justify-content:center;gap:8px;padding:8px 14px calc(8px + env(safe-area-inset-bottom));background:var(--glass);backdrop-filter:blur(22px) saturate(150%);-webkit-backdrop-filter:blur(22px) saturate(150%);border-top:1px solid var(--glass-line)}
+#nav button{flex:1;max-width:240px;min-height:44px}
+#nav button.on{background:linear-gradient(180deg,var(--gold-hi),var(--gold) 55%,var(--gold-lo));color:var(--on-accent);font-weight:700;border-color:transparent}
+.big{font-size:30px;font-weight:700}
+#app{padding-bottom:calc(96px + env(safe-area-inset-bottom))!important}
 .sw{width:38px;height:38px;flex:none;border-radius:50%;padding:0;min-height:0;border:2px solid var(--line)}
 .sw.on{border-color:var(--text);box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--gold)}
 .sw:focus-visible,button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
@@ -170,6 +175,7 @@ summary{cursor:pointer;font-weight:650;min-height:32px;display:flex;align-items:
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="gdA" gradientUnits="userSpaceOnUse" x1="6" y1="4" x2="42" y2="44"><stop offset="0" style="stop-color:var(--gold-hi)"/><stop offset=".5" style="stop-color:var(--gold)"/><stop offset="1" style="stop-color:var(--gold-lo)"/></linearGradient><linearGradient id="gdS" gradientUnits="userSpaceOnUse" x1="6" y1="4" x2="42" y2="44"><stop offset="0" stop-color="#ffffff"/><stop offset=".5" stop-color="#c3ccd8"/><stop offset="1" stop-color="#76808f"/></linearGradient></defs></svg>
 <div class="orb o1"></div><div class="orb o2"></div>
 <div id="app"></div>
+<nav id="nav"></nav>
 <div id="player" hidden></div>
 <script>
 'use strict';
@@ -459,8 +465,161 @@ function drawPlayer(){
   p.innerHTML=`<div class="pl-in"><div class="row sp"><span class="small muted">Step ${G.i+1} of ${total}</span><button class="link" data-act="p-quit">Quit</button></div><div class="bar"><i style="width:${pct}%"></i></div><div class="card">${body}</div><div class="seg">${main}${G.end?'<button data-act="p-add">+15 s</button>':''}<button data-act="p-back" style="flex:0 0 80px;min-width:0">Back</button></div><div class="small muted" style="text-align:center;margin-top:14px">Stop any move that causes sharp pain.</div></div>`;
 }
 
+/* ---------- statistics ---------- */
+let view='today';
+const RED='#e07a6a';
+function wList(){
+  const m={};m[S.start]=S.startWeight||START_WEIGHT;
+  (S.weights||[]).forEach(x=>{m[x.k]=x.w;});
+  return Object.keys(m).sort().map(k=>({k,w:m[k]}));
+}
+function logWeight(n){
+  if(!S.weights)S.weights=[];
+  const k=todayKey(),e=S.weights.find(x=>x.k===k);
+  if(e)e.w=n;else S.weights.push({k,w:n});
+  S.weight=n;if(!S.startWeight)S.startWeight=n;
+}
+function dayPts(k){
+  const d=S.days[k];if(!d)return 0;
+  return Object.values(d.log).reduce((t,x)=>t+(x.pts||0),0)-LOSS*((d.missed||[]).length);
+}
+function hasLog(k){const d=S.days[k];return !!(d&&Object.keys(d.log).length);}
+function streaks(){
+  const t=todayKey();let cur=0,k=hasLog(t)?t:addDays(t,-1),g=0;
+  while(k>=S.start&&g++<800){
+    if(hasLog(k))cur++;else if(!isWeekend(k))break;
+    k=addDays(k,-1);
+  }
+  let best=0,run=0;
+  for(let x=S.start,gg=0;x<=t&&gg++<800;x=addDays(x,1)){
+    if(hasLog(x))run++;else if(!isWeekend(x))run=0;
+    best=Math.max(best,run);
+  }
+  return {cur,best:Math.max(best,cur)};
+}
+function lastDays(n,endKey){const a=[];for(let i=n-1;i>=0;i--)a.push(addDays(endKey||todayKey(),-i));return a;}
+function waterAvg(n){
+  const t=todayKey();let end=addDays(t,-1);
+  if(end<S.start)end=t;
+  const ks=lastDays(n,end).filter(k=>k>=S.start&&k<=t);
+  if(!ks.length)return null;
+  return ks.reduce((s,k)=>s+((S.days[k]||{}).water||0),0)/ks.length;
+}
+function weightChart(){
+  const pts=wList(),W=340,H=178,L=36,R=10,T=12,B=24;
+  const t0=fromKey(S.start).getTime(),t1=fromKey(GOAL.date).getTime();
+  const sw=S.startWeight||START_WEIGHT;
+  const vals=pts.map(p=>p.w).concat([GOAL.weight,sw]);
+  let lo=Math.floor(Math.min(...vals)-3),hi=Math.ceil(Math.max(...vals)+3);
+  const X=k=>L+(fromKey(k).getTime()-t0)/(t1-t0)*(W-L-R),Y=w=>T+(hi-w)/(hi-lo)*(H-T-B);
+  let s=`<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Weight over time" style="color:var(--muted)">`;
+  const step=(hi-lo)>30?10:5;
+  for(let g=Math.ceil(lo/step)*step;g<=hi;g+=step)s+=`<line x1="${L}" x2="${W-R}" y1="${Y(g)}" y2="${Y(g)}" stroke="currentColor" stroke-opacity=".18"/><text x="${L-5}" y="${Y(g)+3}" font-size="9" text-anchor="end" fill="currentColor">${g}</text>`;
+  s+=`<line x1="${X(S.start)}" y1="${Y(sw)}" x2="${X(GOAL.date)}" y2="${Y(GOAL.weight)}" stroke="currentColor" stroke-opacity=".7" stroke-dasharray="4 4"/>`;
+  s+=`<text x="${W-R}" y="${Y(GOAL.weight)-5}" font-size="9" text-anchor="end" fill="currentColor">goal ${GOAL.weight}</text>`;
+  const tx=X(todayKey());
+  s+=`<line x1="${tx}" x2="${tx}" y1="${T}" y2="${H-B}" stroke="currentColor" stroke-opacity=".3"/><text x="${Math.min(tx,W-R-14)}" y="${H-B+12}" font-size="9" text-anchor="middle" fill="currentColor">today</text>`;
+  if(tx-L>34)s+=`<text x="${L}" y="${H-B+12}" font-size="9" fill="currentColor">${fromKey(S.start).toLocaleDateString(undefined,{month:'short',day:'numeric'})}</text>`;
+  s+=`<text x="${W-R}" y="${H-B+12}" font-size="9" text-anchor="end" fill="currentColor">Jul 1</text>`;
+  if(pts.length>1)s+=`<polyline fill="none" style="stroke:var(--gold)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" points="${pts.map(p=>X(p.k).toFixed(1)+','+Y(p.w).toFixed(1)).join(' ')}"/>`;
+  pts.forEach((p,i)=>{s+=`<circle cx="${X(p.k).toFixed(1)}" cy="${Y(p.w).toFixed(1)}" r="${i===pts.length-1?4.5:3}" style="fill:var(--gold)"/>`;});
+  return s+'</svg>';
+}
+function heatmap(){
+  const weeks=12,t=todayKey(),mon=weekStart(t),startK=addDays(mon,-7*(weeks-1));
+  const c=15,gap=3,L=22,T=14,W=L+weeks*(c+gap),H=T+7*(c+gap);
+  let s=`<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Workout calendar" style="color:var(--muted)">`;
+  ['M','T','W','T','F','S','S'].forEach((l,r)=>{s+=`<text x="${L-6}" y="${T+r*(c+gap)+c-3}" font-size="9" text-anchor="end" fill="currentColor">${l}</text>`;});
+  for(let w=0;w<weeks;w++){
+    const m=addDays(startK,w*7);
+    if(w%3===0)s+=`<text x="${L+w*(c+gap)}" y="9" font-size="9" fill="currentColor">${fromKey(m).toLocaleDateString(undefined,{month:'short',day:'numeric'})}</text>`;
+    for(let r=0;r<7;r++){
+      const k=addDays(m,r),x=L+w*(c+gap),y=T+r*(c+gap);
+      let fill='fill="currentColor" fill-opacity=".1"';
+      if(k<=t&&k>=S.start){
+        const d=S.days[k];
+        if(d&&d.log.workout)fill='style="fill:var(--gold)"';
+        else if(hasLog(k))fill='fill="currentColor" fill-opacity=".3"';
+        else if(k<t&&!isWeekend(k))fill=`style="fill:${RED}" fill-opacity=".45"`;
+      }
+      s+=`<rect x="${x}" y="${y}" width="${c}" height="${c}" rx="4" ${fill}${k===t?' stroke="currentColor" stroke-opacity=".8"':''}/>`;
+    }
+  }
+  return s+'</svg>';
+}
+function barChart(vals,labels,opt){
+  opt=opt||{};
+  const n=vals.length,W=340,H=140,L=24,R=6,T=10,B=20,bw=(W-L-R)/n;
+  const mx=Math.max(opt.goal||0,...vals.map(Math.abs),1),mn=Math.min(0,...vals);
+  const rng=mx-mn,Y=v=>T+(mx-v)/rng*(H-T-B);
+  let s=`<svg viewBox="0 0 ${W} ${H}" width="100%" style="color:var(--muted)">`;
+  s+=`<line x1="${L}" x2="${W-R}" y1="${Y(0)}" y2="${Y(0)}" stroke="currentColor" stroke-opacity=".3"/>`;
+  vals.forEach((v,i)=>{
+    const x=L+i*bw+bw*.15,w=bw*.7,y0=Y(0),y1=Y(v),neg=v<0;
+    s+=`<rect x="${x.toFixed(1)}" y="${Math.min(y0,y1).toFixed(1)}" width="${w.toFixed(1)}" height="${Math.max(1.5,Math.abs(y1-y0)).toFixed(1)}" rx="3" ${neg?`style="fill:${RED}"`:'style="fill:var(--gold)"'}${v===0?' fill-opacity=".25"':''}/>`;
+    if(labels[i])s+=`<text x="${(x+w/2).toFixed(1)}" y="${H-6}" font-size="8" text-anchor="middle" fill="currentColor">${labels[i]}</text>`;
+  });
+  if(opt.goal)s+=`<line x1="${L}" x2="${W-R}" y1="${Y(opt.goal)}" y2="${Y(opt.goal)}" stroke="currentColor" stroke-opacity=".7" stroke-dasharray="4 4"/><text x="${L-4}" y="${Y(opt.goal)+3}" font-size="9" text-anchor="end" fill="currentColor">${opt.goal}</text>`;
+  s+=`<text x="${L-4}" y="${Y(0)+3}" font-size="9" text-anchor="end" fill="currentColor">0</text>`;
+  return s+'</svg>';
+}
+function drawNav(){
+  const n=document.getElementById('nav');if(!n)return;
+  n.innerHTML=`<button class="${view==='today'?'on':''}" data-act="view" data-v="today">Today</button><button class="${view==='stats'?'on':''}" data-act="view" data-v="stats">Stats</button>`;
+}
+function renderStats(){
+  const t=todayKey(),sw=S.startWeight||START_WEIGHT,w=S.weight||sw;
+  const lost=sw-w,toGo=Math.max(0,w-GOAL.weight),totalGoal=sw-GOAL.weight;
+  const pct=Math.max(0,Math.min(100,lost/totalGoal*100));
+  const st=streaks();
+  const days14=lastDays(14);
+  const totalWo=Object.values(S.days).filter(d=>d.log.workout).length;
+  // weeks hitting target (>=3 workouts) over last 4 full-or-current weeks
+  const mon=weekStart(t),wkCounts=[];
+  for(let i=7;i>=0;i--){const m=addDays(mon,-7*i);let n=0;for(let r=0;r<7;r++){const d=S.days[addDays(m,r)];if(d&&d.log.workout)n++;}wkCounts.push(n);}
+  const wa7=waterAvg(7),wa30=waterAvg(30);
+  const elapsed=Math.max(1,Math.round((fromKey(t)-fromKey(S.start))/864e5)+1);
+  const wLabels=lastDays(8).map((_,i)=>fromKey(addDays(mon,-7*(7-i))).toLocaleDateString(undefined,{month:'numeric',day:'numeric'}));
+  const pace=(()=>{const e=Math.max(1,(fromKey(t)-fromKey(S.start))/864e5),tot=(fromKey(GOAL.date)-fromKey(S.start))/864e5;return sw-(sw-GOAL.weight)*e/tot;})();
+  let h=`<div class="card head"><div class="eyebrow">Statistics</div><div class="date">Your progress</div><div class="small muted" style="margin-top:4px">Day ${elapsed} · ${daysLeft()} days to Jul 1</div></div>`;
+  h+=`<div class="stats"><div class="stat"><b>${st.cur}</b><span>day streak</span></div><div class="stat"><b>${st.best}</b><span>best streak</span></div><div class="stat"><b>${totalWo}</b><span>workouts</span></div></div>`;
+  // weight
+  h+=`<div class="card"><div class="eyebrow">Weight</div>
+    <div class="row" style="align-items:baseline;gap:10px;margin-top:4px"><span class="big">${w}</span><span class="muted">lb now</span><span style="margin-left:auto" class="small muted">${lost>0?`<b style="color:var(--gold)">${lost.toFixed(1)} lb lost</b>`:lost<0?`${Math.abs(lost).toFixed(1)} lb up`:'no change yet'}</span></div>
+    <div class="bar" style="margin:10px 0 4px"><i style="width:${pct}%"></i></div>
+    <div class="small muted">${pct.toFixed(0)}% of the way · ${toGo.toFixed(1)} lb to ${GOAL.weight}${w<=pace?' · ahead of the target pace':' · target pace is about '+pace.toFixed(1)+' lb today'}</div>
+    <div style="margin-top:10px">${weightChart()}</div>
+    <div class="small muted">Gold line is your weigh-ins. Dashed line is the pace that reaches ${GOAL.weight} lb by Jul 1. </div>
+    <div class="row" style="margin-top:10px"><input id="wt" type="number" inputmode="decimal" step="0.1" placeholder="Add today's weigh-in (lb)"><button id="wtb">Save</button></div></div>`;
+  // workouts
+  h+=`<div class="card"><div class="eyebrow">Workout consistency</div>
+    <div class="small muted" style="margin:4px 0 8px">Last 12 weeks. Gold = trained, grey = showed up but no workout, red = weekday missed.</div>${heatmap()}
+    <div class="eyebrow" style="margin-top:14px">Workouts per week</div>${barChart(wkCounts,wLabels,{goal:4})}
+    <div class="small muted">Dashed line is 4 sessions a week. This week: ${wkCounts[7]}.</div></div>`;
+  // water
+  const wv=days14.map(k=>((S.days[k]||{}).water)||0),wl=days14.map(k=>String(fromKey(k).getDate()));
+  h+=`<div class="card"><div class="eyebrow">Water</div>
+    <div class="row" style="gap:18px;margin-top:4px"><div><span class="big">${wa7==null?'–':wa7.toFixed(1)}</span><div class="small muted">glasses a day, last 7</div></div><div><span class="big">${wa30==null?'–':wa30.toFixed(1)}</span><div class="small muted">last 30</div></div></div>
+    <div style="margin-top:8px">${barChart(wv,wl,{goal:S.waterGoal})}</div><div class="small muted">Last 14 days. Dashed line is your goal of ${S.waterGoal}.</div></div>`;
+  // points
+  const pv=days14.map(k=>k===t?0:(k<S.start?0:dayPts(k)));
+  h+=`<div class="card"><div class="eyebrow">Daily points</div><div class="small muted" style="margin:4px 0 6px">Last 14 days, finished days only. Red days cost points.</div>${barChart(pv,wl)}<div class="small muted">Total ${S.points} pts · ${(RANKS[Math.max(S.bestRank||0,rankIdx(S.points))]||RANKS[0]).n}</div></div>`;
+  // habits
+  h+=`<div class="card"><div class="eyebrow">Habit scorecard</div><div class="small muted" style="margin:4px 0 10px">Share of required days you completed, last 14 days.</div>`;
+  ITEMS.forEach(it=>{
+    let req=0,done=0;
+    days14.forEach(k=>{if(k>=S.start&&k<t){const o=itemsFor(k).find(i=>i.id===it.id);if(o&&!o.bonus){req++;if((S.days[k]||{log:{}}).log[it.id])done++;}}});
+    const p=req?Math.round(done/req*100):null;
+    h+=`<div class="row" style="gap:10px;margin:6px 0"><span class="small" style="width:96px">${esc(it.title.replace(/^Up by.*/,'Wake up'))}</span><div class="bar" style="flex:1;margin:0"><i style="width:${p||0}%"></i></div><span class="small muted" style="width:34px;text-align:right">${p==null?'–':p+'%'}</span></div>`;
+  });
+  h+=`</div>`;
+  return h;
+}
+
 /* ---------- render ---------- */
 function render(){
+  drawNav();
+  if(view==='stats'){document.getElementById('app').innerHTML=renderStats();return;}
   const k=todayKey(),d=day(k),items=itemsFor(k);
   const nextId=(items.find(i=>!d.log[i.id])||{}).id;
   const ri=Math.min(RANKS.length-1,Math.max(S.bestRank||0,rankIdx(S.points))),R=RANKS[ri],N=RANKS[ri+1];
@@ -595,6 +754,7 @@ document.addEventListener('click',e=>{
     else if(a==='p-back'){playerBack();return;}
     else if(a==='p-add'){playerAdd();return;}
     else if(a==='p-quit'){closePlayer();return;}
+    if(a==='view'){view=v;window.scrollTo(0,0);render();return;}
     if(a==='toggle')toggle(id);
     else if(a==='mode'){day(todayKey()).mode=v;save();render();}
     else if(a==='excuse'){openExcuse=!openExcuse;render();}
@@ -609,7 +769,7 @@ document.addEventListener('click',e=>{
   }
   if(e.target.id==='wtb'){
     const n=parseFloat(document.getElementById('wt').value);
-    if(n>50&&n<600){S.weight=n;if(!S.startWeight)S.startWeight=n;save();render();}
+    if(n>50&&n<600){logWeight(n);save();render();}
   }
 });
 document.addEventListener('change',e=>{
