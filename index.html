@@ -1,0 +1,625 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Daily Practice">
+<meta name="theme-color" content="#0f1419">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" href="favicon.png">
+<title>Daily Practice</title>
+<meta name="claude:search" content="A dark, phone-sized daily habit tracker. Each day lists check-offs for waking, a short workout, two meals with portion checks, water, an evening review and lights out. Earn points toward Stoic ranks, with a daily Stoic prompt and countdown to a goal date. Similar to a habit tracker or gamified daily checklist.">
+<style>
+/* Palette plan: --bg/--bg2 backdrop, --orb1/2 glow behind the glass, --glass frosted card fill, --gold-hi/--gold/--gold-lo metallic accent, --green done, --blue water. Slate and gold matches the app icon and is the default. */
+:root,:root[data-theme="slate"]{
+  color-scheme:dark;
+  --bg:#1f2c3a; --bg2:#080b0f; --orb1:#e0b252; --orb2:#6fbf8f;
+  --glass:linear-gradient(160deg,rgba(255,255,255,.15),rgba(255,255,255,.05)); --glass-line:rgba(255,255,255,.22); --shadow:0 10px 30px rgba(0,0,0,.38); --inset:rgba(255,255,255,.28);
+  --card2:rgba(255,255,255,.08); --line:rgba(255,255,255,.16);
+  --text:#eef2f7; --muted:#9eabbb;
+  --gold-hi:#fff3c9; --gold:#e0b252; --gold-lo:#8a6410; --gold-d:#8a6410; --soft:color-mix(in srgb,#e0b252 22%,transparent);
+  --green:#6fbf8f; --blue:#7fb0e0; --on-accent:#1b1405; --on-done:#0f1419;
+  --warn-bg:rgba(224,178,82,.14); --warn-line:rgba(224,178,82,.4); --ok-bg:rgba(111,191,143,.18);
+}
+:root[data-theme="midnight"]{
+  color-scheme:dark;
+  --bg:#18305c; --bg2:#050813; --orb1:#6aa8ff; --orb2:#7fe0ff;
+  --glass:linear-gradient(160deg,rgba(255,255,255,.15),rgba(255,255,255,.05)); --glass-line:rgba(255,255,255,.22); --shadow:0 10px 30px rgba(0,0,0,.38); --inset:rgba(255,255,255,.28);
+  --card2:rgba(255,255,255,.08); --line:rgba(255,255,255,.16);
+  --text:#eaf1ff; --muted:#93a3c9;
+  --gold-hi:#e4f1ff; --gold:#6aa8ff; --gold-lo:#2a4a8a; --gold-d:#2a4a8a; --soft:color-mix(in srgb,#6aa8ff 22%,transparent);
+  --green:#4fd1a5; --blue:#8fd3ff; --on-accent:#06142e; --on-done:#06142e;
+  --warn-bg:rgba(160,110,220,.16); --warn-line:rgba(160,110,220,.4); --ok-bg:rgba(79,209,165,.18);
+}
+:root[data-theme="forest"]{
+  color-scheme:dark;
+  --bg:#1c3426; --bg2:#050a07; --orb1:#a8d672; --orb2:#e0b252;
+  --glass:linear-gradient(160deg,rgba(255,255,255,.15),rgba(255,255,255,.05)); --glass-line:rgba(255,255,255,.22); --shadow:0 10px 30px rgba(0,0,0,.38); --inset:rgba(255,255,255,.28);
+  --card2:rgba(255,255,255,.08); --line:rgba(255,255,255,.16);
+  --text:#ebf3ed; --muted:#96ab9d;
+  --gold-hi:#f4ffd8; --gold:#a8d672; --gold-lo:#44652a; --gold-d:#44652a; --soft:color-mix(in srgb,#a8d672 22%,transparent);
+  --green:#5fd3a0; --blue:#7fb7d8; --on-accent:#10200a; --on-done:#0b1a13;
+  --warn-bg:rgba(224,178,82,.14); --warn-line:rgba(224,178,82,.4); --ok-bg:rgba(95,211,160,.18);
+}
+:root[data-theme="ember"]{
+  color-scheme:dark;
+  --bg:#2a1a12; --bg2:#0b0807; --orb1:#ff8a3d; --orb2:#e0b252;
+  --glass:linear-gradient(160deg,rgba(255,255,255,.15),rgba(255,255,255,.05)); --glass-line:rgba(255,255,255,.22); --shadow:0 10px 30px rgba(0,0,0,.38); --inset:rgba(255,255,255,.28);
+  --card2:rgba(255,255,255,.08); --line:rgba(255,255,255,.16);
+  --text:#f4efea; --muted:#aa9f96;
+  --gold-hi:#ffe1c4; --gold:#ff8a3d; --gold-lo:#8a4414; --gold-d:#8a4414; --soft:color-mix(in srgb,#ff8a3d 22%,transparent);
+  --green:#7ccf8a; --blue:#6db3e8; --on-accent:#1f0e02; --on-done:#12140f;
+  --warn-bg:rgba(255,138,61,.14); --warn-line:rgba(255,138,61,.4); --ok-bg:rgba(124,207,138,.18);
+}
+:root[data-theme="paper"]{
+  color-scheme:light;
+  --bg:#eef1f8; --bg2:#d6dcee; --orb1:#3a4bc7; --orb2:#7fb0e0;
+  --glass:linear-gradient(160deg,rgba(255,255,255,.80),rgba(255,255,255,.50)); --glass-line:rgba(255,255,255,.95); --shadow:0 8px 24px rgba(40,50,80,.14); --inset:rgba(255,255,255,1);
+  --card2:rgba(20,26,40,.06); --line:rgba(20,26,40,.14);
+  --text:#141a24; --muted:#566175;
+  --gold-hi:#7d8af0; --gold:#3a4bc7; --gold-lo:#232f8a; --gold-d:#232f8a; --soft:color-mix(in srgb,#3a4bc7 22%,transparent);
+  --green:#1f9d6a; --blue:#2b7bd0; --on-accent:#ffffff; --on-done:#ffffff;
+  --warn-bg:#fff4e0; --warn-line:#e8c27a; --ok-bg:#dff3e8;
+}
+:root[data-theme="marble"]{
+  color-scheme:light;
+  --bg:#f0efea; --bg2:#d6d2c8; --orb1:#8a6410; --orb2:#3a78b0;
+  --glass:linear-gradient(160deg,rgba(255,255,255,.80),rgba(255,255,255,.50)); --glass-line:rgba(255,255,255,.95); --shadow:0 8px 24px rgba(40,50,80,.14); --inset:rgba(255,255,255,1);
+  --card2:rgba(20,26,40,.06); --line:rgba(20,26,40,.14);
+  --text:#23201b; --muted:#675f53;
+  --gold-hi:#d9b25a; --gold:#8a6410; --gold-lo:#5a410a; --gold-d:#5a410a; --soft:color-mix(in srgb,#8a6410 22%,transparent);
+  --green:#2f8a58; --blue:#3a78b0; --on-accent:#fffaf0; --on-done:#ffffff;
+  --warn-bg:#f6e8d6; --warn-line:#d8b17a; --ok-bg:#dcefe2;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;min-height:100%;background:linear-gradient(165deg,var(--bg),var(--bg2)) fixed;color:var(--text);
+  font:16px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+/* glow orbs sit behind the frosted cards so the glass has something to refract */
+.orb{position:fixed;width:360px;height:360px;border-radius:50%;filter:blur(70px);opacity:.5;z-index:0;pointer-events:none}
+.o1{top:-110px;left:-120px;background:var(--orb1)}
+.o2{bottom:-120px;right:-130px;background:var(--orb2);opacity:.4}
+#app{position:relative;z-index:1;max-width:560px;margin:0 auto;padding:max(14px,env(safe-area-inset-top)) 14px calc(40px + env(safe-area-inset-bottom))}
+h1,h2,h3,p{margin:0}
+.card{position:relative;background:var(--glass);border:1px solid var(--glass-line);border-radius:20px;padding:14px;margin-top:12px;
+  -webkit-backdrop-filter:blur(22px) saturate(150%);backdrop-filter:blur(22px) saturate(150%);
+  box-shadow:inset 0 1px 0 var(--inset),var(--shadow)}
+.head{overflow:hidden}
+.head::before{content:'';position:absolute;left:0;right:0;top:0;height:55%;background:linear-gradient(180deg,rgba(255,255,255,.16),rgba(255,255,255,0));border-radius:20px 20px 60% 60%/20px 20px 22px 22px;pointer-events:none}
+.head>*{position:relative}
+.eyebrow{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.row{display:flex;align-items:center;gap:10px}
+.sp{justify-content:space-between}
+.muted{color:var(--muted)} .small{font-size:13px}
+.gold{color:var(--gold)}
+
+[hidden]{display:none!important}
+#player{position:fixed;inset:0;z-index:50;overflow:auto;background:linear-gradient(165deg,var(--bg),var(--bg2));-webkit-overflow-scrolling:touch}
+.pl-in{max-width:560px;margin:0 auto;padding:max(16px,env(safe-area-inset-top)) 16px 40px}
+.pl-big{font-size:64px;font-weight:700;margin:10px 0;font-variant-numeric:tabular-nums;background:linear-gradient(180deg,var(--gold-hi),var(--gold) 55%,var(--gold-lo));-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+details.plan{margin-top:10px}
+/* theme picker */
+.themes{display:block}
+.sw{width:38px;height:38px;flex:none;border-radius:50%;padding:0;min-height:0;border:2px solid var(--line)}
+.sw.on{border-color:var(--text);box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--gold)}
+.sw:focus-visible,button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+/* header */
+.head .date{font-size:22px;font-weight:650}
+.rank{display:flex;align-items:center;gap:12px;margin-top:8px}
+.rank.silver b:first-child{background:linear-gradient(180deg,#fff,#c3ccd8 55%,#76808f);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+.rank.silver .badge{box-shadow:inset 0 1px 0 var(--inset),0 0 18px rgba(200,212,230,.35)}
+.badge{flex:none;width:54px;height:54px;border-radius:50%;display:grid;place-items:center;box-shadow:inset 0 1px 0 var(--inset),0 0 18px color-mix(in srgb,var(--gold) 30%,transparent)}
+.rank b{font-size:20px;color:var(--gold);background:linear-gradient(180deg,var(--gold-hi),var(--gold) 55%,var(--gold-lo));-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+.bar{height:9px;background:var(--card2);box-shadow:inset 0 1px 2px rgba(0,0,0,.35);border-radius:99px;overflow:hidden;margin-top:8px}
+.bar>i{display:block;height:100%;background:linear-gradient(180deg,var(--gold-hi),var(--gold) 50%,var(--gold-lo));border-radius:99px;transition:width .4s;box-shadow:0 0 10px color-mix(in srgb,var(--gold) 50%,transparent)}
+.bar.green>i{background:linear-gradient(180deg,color-mix(in srgb,var(--green) 60%,#fff),var(--green))}
+.toast{background:var(--soft);border:1px solid var(--gold);color:var(--text);border-radius:16px;padding:10px 12px;margin-top:12px;font-weight:600;-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}
+.banner{background:var(--warn-bg);border:1px solid var(--warn-line);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);border-radius:16px;padding:10px 12px;margin-top:12px}
+
+/* why */
+.why ul{margin:8px 0 0;padding-left:18px;color:var(--text)}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
+.stat{background:var(--card2);border:1px solid var(--line);box-shadow:inset 0 1px 0 var(--inset);border-radius:14px;padding:10px;text-align:center}
+.stat b{display:block;font-size:20px}
+.stat span{font-size:12px;color:var(--muted)}
+input[type=number],input[type=text],textarea{
+  width:100%;background:var(--card2);border:1px solid var(--line);color:var(--text);box-shadow:inset 0 2px 4px rgba(0,0,0,.18);
+  border-radius:14px;padding:12px;font:inherit}
+textarea{resize:vertical;min-height:48px}
+button{font:inherit;color:var(--text);background:linear-gradient(180deg,rgba(255,255,255,.16),var(--card2));border:1px solid var(--glass-line);box-shadow:inset 0 1px 0 var(--inset),0 2px 6px rgba(0,0,0,.18);
+  border-radius:14px;padding:12px 14px;min-height:48px;cursor:pointer}
+button:active{transform:scale(.98)}
+button.primary{background:linear-gradient(180deg,var(--gold-hi),var(--gold) 55%,var(--gold-lo));border-color:var(--gold-hi);color:var(--on-accent);font-weight:700;box-shadow:inset 0 1px 0 rgba(255,255,255,.55),0 3px 10px color-mix(in srgb,var(--gold) 35%,transparent)}
+button.link{background:none;box-shadow:none;border:none;color:var(--blue);padding:6px 0;min-height:0;text-decoration:underline}
+
+/* task list */
+.task{display:flex;gap:12px;align-items:flex-start}
+.chk{flex:none;width:34px;height:34px;border-radius:50%;border:2px solid var(--muted);background:none;padding:0;min-height:0;
+  display:grid;place-items:center;font-size:18px;color:var(--on-done)}
+.task.done .chk{background:linear-gradient(180deg,color-mix(in srgb,var(--green) 55%,#fff),var(--green));border-color:var(--green);box-shadow:0 0 12px color-mix(in srgb,var(--green) 45%,transparent)}
+.task.next{border-color:var(--gold);box-shadow:inset 0 1px 0 var(--inset),0 0 0 1px var(--gold),0 0 22px color-mix(in srgb,var(--gold) 28%,transparent),var(--shadow)}
+.task.done .t{color:var(--muted)}
+.t{font-weight:650}
+.pts{margin-left:auto;font-size:13px;color:var(--muted);white-space:nowrap}
+.task.done .pts{color:var(--green)}
+.tbody{flex:1;min-width:0}
+.seg{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.seg button{flex:1;min-width:90px}
+.seg button.on{background:linear-gradient(180deg,var(--gold-hi),var(--gold) 55%,var(--gold-lo));color:var(--on-accent);border-color:var(--gold-hi);font-weight:700}
+.nudge{margin-top:8px;padding:8px 10px;border-left:3px solid var(--gold);background:var(--card2);border-radius:0 12px 12px 0;font-size:14px}
+.dots{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.dot{width:26px;height:26px;border-radius:8px;background:var(--card2);border:1px solid var(--line)}
+.dot.f{background:var(--blue);border-color:var(--blue)}
+.bonus{font-size:12px;color:var(--muted)}
+details{margin-top:12px}
+summary{cursor:pointer;font-weight:650;min-height:32px;display:flex;align-items:center}
+.macro{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap}
+.macro span{background:var(--card2);border-radius:99px;padding:3px 10px;font-size:13px}
+.q{margin-top:10px}
+.q label{display:block;font-size:14px;color:var(--muted);margin-bottom:4px}
+.quote{font-size:17px;line-height:1.4;margin-top:6px}
+.foot{margin-top:24px;text-align:center}
+.foot button{margin:4px}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="gdA" gradientUnits="userSpaceOnUse" x1="6" y1="4" x2="42" y2="44"><stop offset="0" style="stop-color:var(--gold-hi)"/><stop offset=".5" style="stop-color:var(--gold)"/><stop offset="1" style="stop-color:var(--gold-lo)"/></linearGradient><linearGradient id="gdS" gradientUnits="userSpaceOnUse" x1="6" y1="4" x2="42" y2="44"><stop offset="0" stop-color="#ffffff"/><stop offset=".5" stop-color="#c3ccd8"/><stop offset="1" stop-color="#76808f"/></linearGradient></defs></svg>
+<div class="orb o1"></div><div class="orb o2"></div>
+<div id="app"></div>
+<div id="player" hidden></div>
+<script>
+'use strict';
+/* ---------- constants ---------- */
+const LS='daily-practice-v1';
+const GOAL={weight:185,date:'2027-07-01'};
+const THEMES=[
+  {id:'slate',n:'Slate and gold',a:'#e0b252',b:'#18202a'},
+  {id:'midnight',n:'Midnight blue',a:'#6aa8ff',b:'#121a2e'},
+  {id:'forest',n:'Forest',a:'#a8d672',b:'#16221c'},
+  {id:'ember',n:'Ember',a:'#ff8a3d',b:'#201b19'},
+  {id:'paper',n:'Paper (light)',a:'#3a4bc7',b:'#ffffff'},
+  {id:'marble',n:'Marble (light)',a:'#8a6410',b:'#faf9f7'}
+];
+const GAIN=10, LOSS=5;
+const START_WEIGHT=220; // lb, from user 2026-12-15
+// Five stages (user's design). Rank never drops; only points do. Thresholds are a draft.
+const RANKS=[
+  {n:'Apprentice',min:0,note:'uncarved, ready to learn',sym:'Wax tablet',metal:'gold',
+   mean:'Like a blank wax tablet or an uncarved block, you are ready to receive the impressions of wisdom and strip away false beliefs.'},
+  {n:'Prokoptōn',min:400,note:'aim well, ignore the wind',sym:'The archer',metal:'gold',
+   mean:'One making progress. Like the Stoic archer, you aim well and care about the quality of the shot, even if the wind decides where it lands.'},
+  {n:'Steadfast Practitioner',min:1800,note:'the inner citadel',sym:'The citadel',metal:'gold',
+   mean:'A mind fortified against outside chaos, like an anvil that outlasts the hammers that strike it.'},
+  {n:'Silver Stoic',min:3500,note:'composed under pressure',sym:'The olive wreath',metal:'silver',
+   mean:'The Stoic stage, in silver. You stay composed when things push back. The wreath marks a practice that is proven but not yet perfected.'},
+  {n:'Gold Stoic',min:6000,note:'steady as the sun',sym:'The sun',metal:'gold',
+   mean:'The Stoic stage, in gold. Shining steadily and equally on everything without being diminished. Rare, and always the thing you aim at.'}
+];
+const ICON={
+  0:'<rect x="9" y="7" width="30" height="34" rx="4" fill="url(#gdA)"/><rect x="14" y="12" width="20" height="24" rx="2" fill="var(--bg2)"/><path d="M18 19h12M18 25h9M18 31h12" stroke="url(#gdA)" stroke-width="2.4" stroke-linecap="round"/>',
+  1:'<path d="M31 5Q9 24 31 43" fill="none" stroke="url(#gdA)" stroke-width="3.6" stroke-linecap="round"/><path d="M31 5L31 43" stroke="url(#gdA)" stroke-width="1.6"/><path d="M12 24H42" stroke="url(#gdA)" stroke-width="2.6" stroke-linecap="round"/><path d="M45 24L37 19.5V28.5Z" fill="url(#gdA)"/><path d="M13 24L9 20M13 24L9 28M17 24L13 20M17 24L13 28" stroke="url(#gdA)" stroke-width="2" stroke-linecap="round"/>',
+  2:'<path d="M7 43V18h5v-6h5v6h3v-6h8v6h3v-6h5v6h5v25Z" fill="url(#gdA)"/><path d="M19 43V32a5 5 0 0 1 10 0v11Z" fill="var(--bg2)"/><rect x="11" y="24" width="2.4" height="7" rx="1" fill="var(--bg2)"/><rect x="34.6" y="24" width="2.4" height="7" rx="1" fill="var(--bg2)"/>',
+  3:'OLIVE',
+  4:'<circle cx="24" cy="24" r="9.5" fill="url(#gdA)"/><path d="M24 4v7M24 37v7M4 24h7M37 24h7M9.9 9.9l5 5M33.1 33.1l5 5M9.9 38.1l5-5M33.1 14.9l5-5" stroke="url(#gdA)" stroke-width="3" stroke-linecap="round"/>'
+};
+ICON[3]='<ellipse cx="12.0" cy="39.0" rx="4.75" ry="2.2" transform="rotate(-184.0 12.0 39.0)" fill="url(#gdA)"/><ellipse cx="11.3" cy="29.9" rx="4.75" ry="2.2" transform="rotate(-96.4 11.3 29.9)" fill="url(#gdA)"/><ellipse cx="5.6" cy="25.7" rx="4.75" ry="2.2" transform="rotate(-136.8 5.6 25.7)" fill="url(#gdA)"/><ellipse cx="11.8" cy="19.0" rx="4.75" ry="2.2" transform="rotate(-49.2 11.8 19.0)" fill="url(#gdA)"/><ellipse cx="10.9" cy="11.9" rx="4.75" ry="2.2" transform="rotate(-89.6 10.9 11.9)" fill="url(#gdA)"/><ellipse cx="20.1" cy="12.0" rx="4.75" ry="2.2" transform="rotate(-2.0 20.1 12.0)" fill="url(#gdA)"/><path d="M16.7 38.7A15.5 15.5 0 0 1 15.3 12.1" fill="none" stroke="url(#gdA)" stroke-width="1.5"/><ellipse cx="36.0" cy="39.0" rx="4.75" ry="2.2" transform="rotate(4.0 36.0 39.0)" fill="url(#gdA)"/><ellipse cx="36.7" cy="29.9" rx="4.75" ry="2.2" transform="rotate(-83.6 36.7 29.9)" fill="url(#gdA)"/><ellipse cx="42.4" cy="25.7" rx="4.75" ry="2.2" transform="rotate(-43.2 42.4 25.7)" fill="url(#gdA)"/><ellipse cx="36.2" cy="19.0" rx="4.75" ry="2.2" transform="rotate(-130.8 36.2 19.0)" fill="url(#gdA)"/><ellipse cx="37.1" cy="11.9" rx="4.75" ry="2.2" transform="rotate(-90.4 37.1 11.9)" fill="url(#gdA)"/><ellipse cx="27.9" cy="12.0" rx="4.75" ry="2.2" transform="rotate(-178.0 27.9 12.0)" fill="url(#gdA)"/><path d="M31.3 38.7A15.5 15.5 0 0 0 32.7 12.1" fill="none" stroke="url(#gdA)" stroke-width="1.5"/><polygon points="24.0,19.5 25.6,23.8 30.2,24.0 26.6,26.8 27.8,31.3 24.0,28.7 20.2,31.3 21.4,26.8 17.8,24.0 22.4,23.8" fill="url(#gdA)"/>';
+const badge=(i,sz=54)=>`<img src="badge-${i+1}.png" width="${sz}" height="${sz}" alt="${esc(RANKS[i].n)} badge" style="display:block;border-radius:50%">`;
+const ITEMS=[
+  {id:'wake',title:'Up by 7:15',time:'7:15 am',wk:true,kind:'check',sub:'Dog out, coffee, then shower and dress before 8:30.'},
+  {id:'workout',title:'Workout',time:'9:00 – 10:30',kind:'workout'},
+  {id:'meal1',title:'First meal',time:'11:00 am',kind:'meal',guide:'meal1'},
+  {id:'water',title:'Water',time:'all day',kind:'water'},
+  {id:'meal2',title:'Supper',time:'evening',kind:'meal',guide:'meal2'},
+  {id:'review',title:'Evening review',time:'9:00 pm',kind:'review'},
+  {id:'lights',title:'Lights out',time:'11:00 pm',kind:'check',weekendBonus:true,sub:'Phone down, TV off. Music is fine with the screen off.'}
+];
+const PROMPTS=[
+ {t:'Control what is yours',x:'Some things are up to you and some are not. Spend today’s energy only on the first group: your effort, your choices, your reaction.',s:'Epictetus'},
+ {t:'The obstacle is the work',x:'When the workout feels like something standing in your way, that feeling is the part that counts. Go through it, not around it.',s:'Marcus Aurelius'},
+ {t:'Decide, then start',x:'You do not have to feel like it. Decide, begin, and let the feeling catch up around minute five.',s:'Stoic idea, modern wording'},
+ {t:'Comfort is not the goal',x:'Do not ask “am I comfortable?” Ask “is this who I said I would be?”',s:'Stoic idea, modern wording'},
+ {t:'A miss is data',x:'A missed day is information, not a verdict. Look at it clearly, learn what you can, and act again right away.',s:'Marcus Aurelius'},
+ {t:'Days are limited',x:'You have a limited number of days. Spend today like it is one of them.',s:'Seneca'},
+ {t:'An urge is a thought',x:'Before obeying an impulse, name it: “this is an urge, not an order.” Then choose.',s:'Epictetus'},
+ {t:'Do the next right thing',x:'Do the next thing in front of you, fully, without an audience.',s:'Marcus Aurelius'},
+ {t:'Small promises',x:'Self-trust is built from small promises kept. Keep today’s, however small.',s:'Stoic idea, modern wording'},
+ {t:'Rehearse the obstacle',x:'When are you most likely to slip today? Decide now what you will do then. Expecting the hard moment takes its power away.',s:'Seneca, premeditatio'},
+ {t:'Choose the small hard thing',x:'Ease asks nothing of you and gives nothing back. Pick one small hard thing today.',s:'Stoic idea, modern wording'},
+ {t:'Making progress',x:'The Stoics called a student on the way a prokoptōn: someone making progress, not someone finished. That is enough.',s:'Stoic tradition'},
+ {t:'Small things, done well',x:'How you handle one small thing is how you handle everything. Do this one well.',s:'Stoic idea, modern wording'},
+ {t:'Do not count on motivation',x:'Motivation is fickle. It comes and goes. Do not wait for it. Rely on discipline: do the thing anyway.',s:'Jocko Willink, Discipline Equals Freedom'},
+ {t:'Here and now',x:'Where do you start? Here. When? Now. Skip the researching and the debating, and take the first step.',s:'Jocko Willink, Discipline Equals Freedom'},
+ {t:'One small decision',x:'You become the person you want to be one small decision at a time. Make the next one.',s:'Jocko Willink, Discipline Equals Freedom'},
+ {t:'Name the Resistance',x:'The voice talking you out of it is Resistance. It is internal, it is not personal, and it gets loudest when the work matters. Name it, then do the work.',s:'Steven Pressfield, The War of Art'},
+ {t:'Show up like a pro',x:'A professional shows up every day, whether or not they feel like it. Be the pro for 20 minutes.',s:'Steven Pressfield, The War of Art'},
+ {t:'A day worth repeating',x:'The goal is not a perfect day. It is a day you would be glad to repeat a hundred times.',s:'Stoic idea, modern wording'}
+];
+const GUIDE={
+  meal1:{title:'First meal, 11 am',lines:['3 eggs + salsa + 2 toast'],macros:['≈ 370 kcal','P 24 g','C 29 g','F 17 g'],
+    tip:'Fits the plan. To hit your protein target, add 1/2 cup plain Greek yogurt or 2 more egg whites (about +12–15 g protein).'},
+  meal2:{title:'Supper, whatever is served',lines:['Protein: 2 palms (chicken, pork, steak)','Veg or salad: 2 fists','Carb: 1 cupped hand or fist','Fat (butter, dressing, oil): 1 thumb'],
+    macros:['≈ 650–750 kcal','P 45–55 g','C 30–45 g','F 20–25 g'],
+    tip:'Seconds are fine if they are protein or veg. Takeout: protein and veg first, then half the fries or rice, skip the sugary drink.'}
+};
+const DAY_TARGET='Day targets (estimates for 220 lb, 5\u20199\u201d, 52, desk job): about 1,700–1,800 kcal and 130 g protein. That is roughly 1.2 lb a week, which matches your July 1 goal. Rough split: first meal 370 (+ add-on), supper 650–750, one snack 150–250 with 20–30 g protein.';
+const PRE={
+  workout:'Only the first 20 minutes are on the table. Starting is the whole job. Quitting at 20 is allowed.',
+  meal:'Decide the portion once, at the plate, before the first bite. Then eat without negotiating.',
+  review:'No scoring yourself. Just look at the day honestly, like a fair judge, then close it.'
+};
+const REVIEW_QS=['What did I do well today?','What did I do badly, or could I have done better?','What did I leave undone, and what is the first step tomorrow?'];
+
+/* ---------- date helpers ---------- */
+const pad=n=>String(n).padStart(2,'0');
+const keyOf=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const fromKey=k=>{const [y,m,d]=k.split('-').map(Number);return new Date(y,m-1,d,12);};
+const addDays=(k,n)=>{const d=fromKey(k);d.setDate(d.getDate()+n);return keyOf(d);};
+const dow=k=>fromKey(k).getDay();            // 0 Sun .. 6 Sat
+const isWeekend=k=>[0,6].includes(dow(k));
+const todayKey=()=>keyOf(new Date());
+const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+/* ---------- state ---------- */
+function fresh(){return {start:todayKey(),points:0,bestRank:0,settled:null,days:{},waterGoal:6,startWeight:START_WEIGHT,weight:START_WEIGHT};}
+function load(){try{const s=JSON.parse(localStorage.getItem(LS));if(s&&s.days)return s;}catch(e){}return fresh();}
+let S=load();
+if(!S.startWeight){S.startWeight=START_WEIGHT;if(!S.weight)S.weight=START_WEIGHT;}
+function applyTheme(){
+  const t=THEMES.find(x=>x.id===S.theme)||THEMES[0];
+  document.documentElement.setAttribute('data-theme',t.id);
+  const m=document.querySelector('meta[name=theme-color]');
+  if(m)m.setAttribute('content',getComputedStyle(document.documentElement).getPropertyValue('--bg').trim()||'#0f1419');
+}
+function save(){try{localStorage.setItem(LS,JSON.stringify(S));}catch(e){}}
+function day(k){return S.days[k]||(S.days[k]={log:{},water:0,intention:'',review:['','',''],mode:'20'});}
+let toast='',openMeal=null,openExcuse=false,showExport=false;
+
+/* ---------- rules ---------- */
+function rankIdx(p){let r=0;RANKS.forEach((x,i)=>{if(p>=x.min)r=i;});return r;}
+function addPts(n){
+  S.points=Math.max(0,S.points+n);
+  const r=rankIdx(S.points);
+  if(r>S.bestRank){S.bestRank=r;toast='Rank reached: '+RANKS[r].n+'. Earned, not given.';}
+}
+function itemsFor(k){
+  const we=isWeekend(k);
+  return ITEMS.filter(i=>!(i.wk&&we)).map(i=>{
+    const o={...i,bonus:false};
+    if(i.weekendBonus&&we)o.bonus=true;
+    if(i.id==='workout'&&we){
+      o.title='Workout or walk';o.time='any time today';
+      // one workout either weekend day: Saturday is a bonus, Sunday is required only if Saturday was skipped
+      if(dow(k)===6)o.bonus=true;
+      else{const sat=S.days[addDays(k,-1)];o.bonus=!!(sat&&sat.log.workout);}
+    }
+    return o;
+  });
+}
+function setLog(k,id,pts,val){
+  const d=day(k),old=d.log[id],oldPts=old?old.pts:0;
+  if(pts===null){delete d.log[id];addPts(-oldPts);}
+  else{d.log[id]={pts,val:val||null};addPts(pts-oldPts);}
+  save();render();
+}
+function toggle(id){const k=todayKey();const d=day(k);setLog(k,id,d.log[id]?null:GAIN);}
+function setWater(n){
+  const k=todayKey(),d=day(k);d.water=Math.max(0,Math.min(20,n));
+  const has=!!d.log.water;
+  if(d.water>=S.waterGoal&&!has)setLog(k,'water',GAIN);
+  else if(d.water<S.waterGoal&&has)setLog(k,'water',null);
+  else{save();render();}
+}
+function setMeal(id,v){const pts={on:GAIN,bit:GAIN/2,way:0}[v];setLog(todayKey(),id,pts,v);openMeal=null;}
+function settle(){
+  const t=todayKey();
+  let k=S.settled?addDays(S.settled,1):S.start;
+  let guard=0;
+  while(k<t&&guard++<800){
+    const d=day(k);
+    const miss=itemsFor(k).filter(i=>!i.bonus&&!d.log[i.id]).map(i=>i.id);
+    if(miss.length)addPts(-LOSS*miss.length);
+    d.missed=miss;S.settled=k;k=addDays(k,1);
+  }
+  save();
+}
+function weekStart(k){const d=dow(k);return addDays(k,-((d+6)%7));}
+function workoutsThisWeek(){
+  let k=weekStart(todayKey()),n=0;
+  for(let i=0;i<7;i++){const d=S.days[addDays(k,i)];if(d&&d.log.workout)n++;}
+  return n;
+}
+function showedUpDays(){return Object.values(S.days).filter(d=>Object.keys(d.log).length).length;}
+function daysLeft(){return Math.max(0,Math.ceil((fromKey(GOAL.date)-new Date())/864e5));}
+
+/* ---------- workout plan (home gym: dumbbells, bench, bands, mat; right ankle: no jumping or impact) ---------- */
+const LIB={
+ box_squat:{n:'Goblet squat to bench',reps:'10',how:'Hold one dumbbell at your chest. Sit back until you touch the bench, then stand up. Weight even on both feet, heels down.',ankle:'Choose a bench height that gives no ankle pinch.'},
+ rdl:{n:'Dumbbell Romanian deadlift',reps:'10',how:'Soft knees, push your hips back, slide the dumbbells down your thighs with a flat back, then stand tall and squeeze your glutes.'},
+ bridge:{n:'Glute bridge',reps:'12',how:'On the mat, feet flat, push hips up until your body is a straight line. Pause for one second at the top. Hold a dumbbell on your hips when it gets easy.'},
+ band_walk:{n:'Band side steps',reps:'10 each way',how:'Band above the knees, half-squat, step sideways keeping tension. Do not let the knees cave in.',ankle:'Keep steps small if the ankle feels unsteady.'},
+ seated_calf:{n:'Seated dumbbell calf raise',reps:'15',how:'Sit on the bench, dumbbell on your knees. Rise onto the balls of your feet slowly, lower slowly.',ankle:'Gentle strength for the ankle. Stop if you feel sharp pain.'},
+ bench_press:{n:'Dumbbell bench press',reps:'10',how:'Lie on the bench, dumbbells over your chest. Lower until the elbows are just below the bench, press up. Feet flat on the floor.'},
+ row:{n:'One-arm dumbbell row',reps:'10 each side',how:'One hand and knee-or-foot supported on the bench, back flat. Pull the dumbbell to your hip, squeeze, lower slowly.',ankle:'Use the foot of your good leg on the floor and rest the other knee lightly on the bench.'},
+ ohp:{n:'Seated dumbbell shoulder press',reps:'10',how:'Sit tall on the bench, dumbbells at shoulder height. Press overhead without arching your back. Lower with control.'},
+ pullapart:{n:'Band pull-apart',reps:'15',how:'Hold a band at chest height with straight arms. Pull it apart by squeezing your shoulder blades together.'},
+ curl:{n:'Dumbbell curl',reps:'12',how:'Elbows by your sides, curl up, lower for three counts. No swinging.'},
+ incline_pushup:{n:'Incline push-up',reps:'8 to 12',how:'Hands on the bench, body in a straight line. Lower your chest to the bench, press back up.'},
+ plank:{n:'Plank on the mat',reps:'30 s hold',how:'Forearms on the mat, body straight, squeeze glutes and abs. Breathe.',ankle:'Do it from your knees if the ankle objects.'},
+ deadbug:{n:'Dead bug',reps:'8 each side',how:'On your back, arms up, knees over hips. Lower opposite arm and leg slowly while your lower back stays on the mat.'},
+ squat_press:{n:'Dumbbell squat to press',reps:'',how:'Dumbbells at your shoulders. Squat to the bench height, stand and press overhead.',ankle:'Touch the bench each rep to control depth.'},
+ band_row:{n:'Band row',reps:'',how:'Anchor the band, sit or stand tall, pull elbows back and squeeze.'},
+ march:{n:'Standing high-knee march (no jumping)',reps:'',how:'March in place, knees up, arms swinging. Both feet never leave the floor at the same time.',ankle:'Low impact. Slow down if the ankle complains.'},
+ bicycle:{n:'Bicycle crunch',reps:'',how:'On your back, hands by your head, bring opposite elbow to knee slowly.'}
+};
+const WARM=[
+ {n:'Ankle circles and pumps',sec:40,how:'Hold the wall. Slow circles each way with each ankle, then point and flex ten times.',ankle:'Especially for the right ankle. Gentle range only.'},
+ {n:'Cat-cow',sec:40,how:'On the mat on hands and knees. Round your back, then arch it. Move with your breath.',ankle:'Fold the mat under your shins if the ankle dislikes the position.'},
+ {n:'Hip hinge reach',sec:40,how:'Hands on thighs, push the hips back with a flat back, then reach your arms forward and stand tall.'},
+ {n:'Arm circles',sec:40,how:'Big slow circles forward, then backward, then open the chest wide.'},
+ {n:'Sit-to-stand at the bench',sec:40,how:'Slow bodyweight sit to the bench and stand, no dumbbell.'}
+];
+const COOL=[
+ {n:'Calf stretch at the wall',sec:60,how:'Hands on the wall, one heel down and straight back. Lean until you feel a mild pull. 30 seconds each leg.',ankle:'Mild pull only, never pain. Do the right ankle gently.'},
+ {n:'Seated hamstring stretch',sec:60,how:'Sit on the bench edge, one leg out with the heel down, hinge forward with a flat back. 30 seconds each leg.'},
+ {n:'Figure-4 glute stretch',sec:60,how:'On your back, ankle over the opposite knee, pull the thigh toward your chest. 30 seconds each side.',ankle:'Rest the ankle on the knee gently. Skip it if it twists the right ankle.'},
+ {n:'Doorway chest stretch',sec:40,how:'Forearm on the door frame, step through until you feel the chest open. 20 seconds each side.'},
+ {n:'Lying spinal twist',sec:60,how:'On your back, drop both knees to one side, arms wide. 30 seconds each side.'},
+ {n:'Neck and shoulder release',sec:30,how:'Ear toward shoulder, then shrug up and let go. Slow breaths.'}
+];
+const PLANS={
+ A:{n:'Lower body',kind:'strength',short:['box_squat','rdl','bridge','seated_calf'],full:['box_squat','rdl','bridge','band_walk','seated_calf','plank']},
+ B:{n:'Upper body',kind:'strength',short:['bench_press','row','ohp','pullapart'],full:['bench_press','row','ohp','pullapart','curl','plank']},
+ C:{n:'Full body',kind:'strength',short:['box_squat','incline_pushup','row','plank'],full:['box_squat','incline_pushup','row','rdl','ohp','plank']},
+ CIR:{n:'Low-impact circuit',kind:'circuit',short:['squat_press','band_row','incline_pushup','march','deadbug'],full:['squat_press','band_row','incline_pushup','march','deadbug','bicycle','bridge']},
+ WALK:{n:'Easy walk',kind:'walk'}
+};
+const WEEKPLAN={1:'A',2:'CIR',3:'B',4:'CIR',5:'C',6:'WALK',0:'WALK'};
+const REST=45;
+function weekIdx(k){return Math.max(0,Math.floor((fromKey(k)-fromKey(S.start))/(7*864e5)));}
+function planFor(k){return WEEKPLAN[dow(k)];}
+function buildSteps(pid,mode,wk){
+  const P=PLANS[pid],full=mode==='full',st=[];
+  const warm=full?WARM:WARM.slice(0,3), cool=full?COOL:[COOL[0],COOL[1],COOL[3]];
+  warm.forEach(m=>st.push({t:'timed',phase:'Warm-up',n:m.n,how:m.how,ankle:m.ankle,sec:m.sec}));
+  if(P.kind==='strength'){
+    const sets=wk<2?2:3,list=full?P.full:P.short;
+    list.forEach((id,ei)=>{const e=LIB[id];
+      for(let s=1;s<=sets;s++){
+        st.push({t:'set',phase:'Main',n:e.n,how:e.how,ankle:e.ankle,setNo:s,sets,reps:e.reps});
+        if(!(ei===list.length-1&&s===sets))st.push({t:'rest',phase:'Rest',sec:REST});
+      }});
+  }else if(P.kind==='circuit'){
+    const rounds=wk<2?2:3,list=full?P.full:P.short;
+    for(let r=1;r<=rounds;r++)list.forEach((id,i)=>{const e=LIB[id];
+      st.push({t:'timed',phase:`Circuit, round ${r} of ${rounds}`,n:e.n,how:e.how,ankle:e.ankle,sec:40});
+      if(!(r===rounds&&i===list.length-1))st.push({t:'rest',phase:'Rest',sec:20});});
+  }else{
+    st.push({t:'timed',phase:'Walk',n:'Easy walk',how:'Flat route, comfortable pace, tall posture, breathe easily. Walk indoors on a treadmill if the weather is bad.',ankle:'Supportive shoes. Slow down or stop if the ankle aches.',sec:full?1500:900});
+  }
+  cool.forEach(m=>st.push({t:'timed',phase:'Cool-down',n:m.n,how:m.how,ankle:m.ankle,sec:m.sec}));
+  return st;
+}
+function planPreview(k,mode){
+  const pid=planFor(k),P=PLANS[pid],wk=weekIdx(k),full=mode==='full';
+  if(P.kind==='walk')return {title:P.n,lines:[`${full?25:15}-minute easy walk`,'Then a short calf, hamstring and chest stretch']};
+  const lines=[`Warm-up: ${full?5:3} gentle moves (about ${full?4:2} min)`];
+  const list=full?P.full:P.short;
+  if(P.kind==='strength'){const sets=wk<2?2:3;list.forEach(id=>lines.push(`${LIB[id].n}: ${sets} x ${LIB[id].reps}`));}
+  else{const r=wk<2?2:3;lines.push(`${r} rounds, 40 s work and 20 s rest:`);list.forEach(id=>lines.push('· '+LIB[id].n));}
+  lines.push(`Cool-down stretches (about ${full?5:3} min)`);
+  return {title:P.n,lines,pid};
+}
+/* guided player */
+let G=null,TM=null;
+const fmt=s=>Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
+function beep(){try{const a=new (window.AudioContext||window.webkitAudioContext)();const o=a.createOscillator(),g=a.createGain();o.connect(g);g.connect(a.destination);o.frequency.value=880;g.gain.value=.12;o.start();o.stop(a.currentTime+.18);}catch(e){}}
+function openPlayer(){
+  const k=todayKey(),d=day(k),pid=planFor(k);
+  G={pid,mode:d.mode,steps:buildSteps(pid,d.mode,weekIdx(k)),i:0,end:null,done:false};
+  enterStep();
+}
+function enterStep(){
+  clearInterval(TM);const s=G.steps[G.i];
+  if(!s){finishPlayer();return;}
+  G.end=(s.t==='timed'||s.t==='rest')?Date.now()+s.sec*1000:null;
+  drawPlayer();
+  if(G.end)TM=setInterval(tickPlayer,250);
+}
+function tickPlayer(){
+  const left=Math.max(0,Math.ceil((G.end-Date.now())/1000)),el=document.getElementById('pt');
+  if(el)el.textContent=fmt(left);
+  if(left<=0){beep();playerNext();}
+}
+function playerNext(){if(!G)return;G.i++;enterStep();}
+function playerBack(){if(!G)return;G.i=Math.max(0,G.i-1);enterStep();}
+function playerAdd(){if(G&&G.end){G.end+=15000;}}
+function closePlayer(){clearInterval(TM);G=null;const p=document.getElementById('player');p.hidden=true;p.innerHTML='';render();}
+function finishPlayer(){
+  clearInterval(TM);const k=todayKey(),first=!day(k).log.workout;
+  if(first)setLog(k,'workout',GAIN,'guided:'+G.pid+':'+G.mode);
+  G.done=true;
+  document.getElementById('player').innerHTML=`<div class="pl-in"><div class="card" style="text-align:center;margin-top:30vh"><div class="t" style="font-size:22px">Session complete</div><p class="muted" style="margin-top:8px">${first?'+10 points. ':''}That was the hard part. Nothing left to prove today.</p><div class="seg"><button class="primary" data-act="p-quit">Back to today</button></div></div></div>`;
+}
+function drawPlayer(){
+  const s=G.steps[G.i],total=G.steps.length,pct=Math.round(G.i/total*100);
+  let body='';
+  if(s.t==='rest'){
+    body=`<div class="eyebrow">Rest</div><div class="pl-big" id="pt">${fmt(s.sec)}</div><p class="muted">Shake it out, breathe. Next: ${esc((G.steps[G.i+1]||{}).n||'finish')}.</p>`;
+  }else if(s.t==='timed'){
+    body=`<div class="eyebrow">${esc(s.phase)}</div><div class="t" style="font-size:22px;margin-top:4px">${esc(s.n)}</div><div class="pl-big" id="pt">${fmt(s.sec)}</div><p>${esc(s.how)}</p>${s.ankle?`<div class="nudge"><b>Ankle:</b> ${esc(s.ankle)}</div>`:''}`;
+  }else{
+    body=`<div class="eyebrow">${esc(s.phase)} · set ${s.setNo} of ${s.sets}</div><div class="t" style="font-size:22px;margin-top:4px">${esc(s.n)}</div><div class="pl-big" style="font-size:44px">${esc(s.reps)}</div><p>${esc(s.how)}</p><div class="small muted" style="margin-top:8px">Pick a weight where the last two reps are hard but your form stays clean.</div>${s.ankle?`<div class="nudge"><b>Ankle:</b> ${esc(s.ankle)}</div>`:''}`;
+  }
+  const main=s.t==='set'?`<button class="primary" data-act="p-next">Set done</button>`:`<button class="primary" data-act="p-next">${s.t==='rest'?'Skip rest':'Next'}</button>`;
+  const p=document.getElementById('player');p.hidden=false;
+  p.innerHTML=`<div class="pl-in"><div class="row sp"><span class="small muted">Step ${G.i+1} of ${total}</span><button class="link" data-act="p-quit">Quit</button></div><div class="bar"><i style="width:${pct}%"></i></div><div class="card">${body}</div><div class="seg">${main}${G.end?'<button data-act="p-add">+15 s</button>':''}<button data-act="p-back" style="flex:0 0 80px;min-width:0">Back</button></div><div class="small muted" style="text-align:center;margin-top:14px">Stop any move that causes sharp pain.</div></div>`;
+}
+
+/* ---------- render ---------- */
+function render(){
+  const k=todayKey(),d=day(k),items=itemsFor(k);
+  const nextId=(items.find(i=>!d.log[i.id])||{}).id;
+  const ri=Math.min(RANKS.length-1,Math.max(S.bestRank||0,rankIdx(S.points))),R=RANKS[ri],N=RANKS[ri+1];
+  const pct=N?Math.max(0,Math.min(100,(S.points-R.min)/(N.min-R.min)*100)):100;
+  const prompt=PROMPTS[Math.floor(fromKey(k)/864e5)%PROMPTS.length];
+  const yest=S.days[addDays(k,-1)];
+  const slipped=yest&&(yest.missed||[]).includes('workout');
+  const allDone=items.filter(i=>!i.bonus).every(i=>d.log[i.id]);
+
+  let h='';
+  const th=THEMES.find(x=>x.id===(S.theme||'slate'))||THEMES[0];
+  h+=`<div class="card themes" style="margin-top:0"><div class="eyebrow" style="width:100%">Theme · ${th.n}</div><div class="row" style="gap:12px;margin-top:8px">${THEMES.map(t=>`<button class="sw ${th.id===t.id?'on':''}" data-act="theme" data-v="${t.id}" aria-label="${t.n}" title="${t.n}" style="background:linear-gradient(135deg,${t.b} 50%,${t.a} 50%)"></button>`).join('')}</div></div>`;
+  // header
+  h+=`<div class="card head">
+    <div class="eyebrow">${fromKey(k).toLocaleDateString(undefined,{weekday:'long'})}</div>
+    <div class="date">${fromKey(k).toLocaleDateString(undefined,{month:'long',day:'numeric'})}</div>
+    <div class="rank${R.metal==='silver'?' silver':''}"><div class="badge">${badge(ri,54)}</div><div><b>${R.n}</b><div class="muted small">${R.note}</div></div><span class="pts" style="margin-left:auto"><b class="gold">${S.points}</b> pts</span></div>
+    <div class="bar"><i style="width:${pct}%"></i></div>
+    <div class="small muted" style="margin-top:6px">${N?`${N.min-S.points>0?N.min-S.points:0} points to ${N.n}`:'Highest rank reached'}${S.points<R.min?' · rank holds while points rebuild':''}</div>
+  </div>`;
+  if(toast){h+=`<div class="toast">${esc(toast)}</div>`;toast='';}
+  if(slipped)h+=`<div class="banner"><b>Yesterday's workout slipped.</b> One miss is data, two is a pattern. Today's 20 minutes is the whole job.</div>`;
+
+  // why / progress
+  const w=S.weight,sw=S.startWeight;
+  const lbLeft=w?Math.max(0,w-GOAL.weight):null;
+  const wpct=(w&&sw&&sw>GOAL.weight)?Math.max(0,Math.min(100,(sw-w)/(sw-GOAL.weight)*100)):0;
+  h+=`<div class="card why">
+    <div class="eyebrow">Why you're doing this</div>
+    <ul><li>Fit the old jeans and dress shirts</li><li>Wake up rested</li><li>Walk in with confidence</li></ul>
+    <div class="stats">
+      <div class="stat"><b>${daysLeft()}</b><span>days to Jul 1</span></div>
+      <div class="stat"><b>${lbLeft==null?'—':lbLeft}</b><span>lb to ${GOAL.weight}</span></div>
+      <div class="stat"><b>${workoutsThisWeek()}</b><span>workouts this week</span></div>
+    </div>
+    ${sw?`<div class="bar green"><i style="width:${wpct}%"></i></div><div class="small muted" style="margin-top:6px">Started ${sw} lb · now ${w} lb · goal ${GOAL.weight} lb · ${showedUpDays()} days showing up</div>`:
+      `<div class="small muted" style="margin-top:10px">Weigh in once to start tracking distance left.</div>`}
+    <div class="row" style="margin-top:10px"><input id="wt" type="number" inputmode="decimal" step="0.1" placeholder="${w?'Update weight (lb)':'Current weight (lb)'}"><button id="wtb">Save</button></div>
+  </div>`;
+
+  h+=`<details class="card" style="margin-top:12px"><summary class="small">Day targets</summary><div class="small muted" style="margin-top:6px">${esc(DAY_TARGET)}</div></details>`;
+  h+=`<details class="card" style="margin-top:12px"><summary class="small">The five stages</summary>${RANKS.map((r,i)=>`<div class="row" style="align-items:flex-start;margin-top:10px;gap:12px;${i===ri?'':'opacity:.8'}"><div class="badge" style="width:44px;height:44px">${badge(i,44)}</div><div class="small"><b>${i+1}. ${r.n}</b> <span class="muted">· ${r.min} pts · ${r.sym}</span><div class="muted">${esc(r.mean)}</div></div></div>`).join('')}</details>`;
+  // morning intention + stoic prompt
+  h+=`<div class="card">
+    <div class="eyebrow">Today's Stoic practice</div>
+    <div class="t" style="margin-top:4px">${esc(prompt.t)}</div>
+    <div class="quote">${esc(prompt.x)}</div>
+    <div class="small muted" style="margin-top:4px">${esc(prompt.s)} (paraphrased)</div>
+    <div class="q"><label for="int">My intention: the one thing I control today</label>
+    <textarea id="int" rows="2" placeholder="e.g. Start the workout at 9, however I feel.">${esc(d.intention)}</textarea></div>
+  </div>`;
+
+  // tasks
+  h+=`<div class="eyebrow" style="margin:18px 4px 0">Today</div>`;
+  items.forEach(i=>{
+    const L=d.log[i.id],done=!!L;
+    h+=`<div class="card task ${done?'done':''} ${(i.id===nextId&&!done)?'next':''}">`;
+    if(i.kind==='check'){
+      h+=`<button class="chk" data-act="toggle" data-id="${i.id}" aria-label="${esc(i.title)}">${done?'✓':''}</button>`;
+    }else{
+      h+=`<div class="chk" style="${done?'':'border-style:dashed'}">${done?'✓':''}</div>`;
+    }
+    h+=`<div class="tbody"><div class="row"><span class="t">${esc(i.title)}</span><span class="pts">${i.bonus?'bonus · ':''}${done?'+'+L.pts:(i.bonus?'':'+'+GAIN)}</span></div>
+        <div class="small muted">${esc(i.time)}</div>`;
+    if(i.sub)h+=`<div class="small muted">${esc(i.sub)}</div>`;
+
+    if(i.kind==='workout'){
+      const we=isWeekend(k);
+      h+=`<div class="nudge">${PRE.workout}</div>`;
+      h+=`<div class="seg"><button class="${d.mode==='20'?'on':''}" data-act="mode" data-v="20">${we?'20 min walk':'20 min · low day'}</button><button class="${d.mode==='full'?'on':''}" data-act="mode" data-v="full">${we?'30 min walk':'30–35 min · full'}</button></div>`;
+      {const pv=planPreview(k,d.mode);
+       h+=`<details class="plan"><summary class="small">Today: ${esc(pv.title)} · ${d.mode==='20'?'short':'full'} version</summary><ul class="small" style="margin:6px 0 0;padding-left:18px">${pv.lines.map(l=>'<li>'+esc(l)+'</li>').join('')}</ul></details>`;
+       if(!done)h+=`<div class="seg"><button class="primary" data-act="p-open">Start guided session</button></div><div class="small muted" style="margin-top:6px">Guided: timers, rests and stretches. Or tap Done below if you trained without the app.</div>`;}
+      h+=`<div class="seg"><button data-act="toggle" data-id="workout">${done?'Done ✓ (tap to undo)':(d.mode==='20'?'Done: 20-minute workout':(we?'Done: walk':'Done: full workout'))}</button></div>`;
+      if(!done){
+        h+=`<button class="link" data-act="excuse">I don't feel like it</button>`;
+        if(openExcuse)h+=`<div class="nudge"><b>“I'm busy.”</b> The 9–10:30 slot is protected. 20 minutes fits inside it.<br><b>“I'm comfortable.”</b> Comfort is the thing you are trading for the jeans and the energy. Trade 20 minutes of it.<br><b>Name it:</b> that voice is Resistance (Pressfield). Motivation is fickle, so use discipline (Jocko).<br><b>Either way:</b> the 20-minute version counts for full points.</div>`;
+      }
+    }
+    if(i.kind==='meal'){
+      const g=GUIDE[i.guide];
+      h+=`<div class="macro">${g.macros.map(m=>`<span>${m}</span>`).join('')}</div>`;
+      if(!done||openMeal===i.id){
+        h+=`<div class="nudge">${PRE.meal}</div>`;
+        h+=`<div class="small muted" style="margin-top:8px">How did the portion go?</div><div class="seg">
+          <button data-act="meal" data-id="${i.id}" data-v="on">On plan</button>
+          <button data-act="meal" data-id="${i.id}" data-v="bit">A bit over</button>
+          <button data-act="meal" data-id="${i.id}" data-v="way">Way over</button></div>
+          <div class="small muted" style="margin-top:6px">Honest answers earn points. Hiding earns none.</div>`;
+      }else{
+        const lab={on:'On plan',bit:'A bit over',way:'Way over'}[L.val];
+        h+=`<div class="small" style="margin-top:6px">${lab} <button class="link" data-act="mealopen" data-id="${i.id}">change</button></div>`;
+      }
+      h+=`<details><summary class="small">Portion guide</summary><div class="small" style="margin-top:6px">${g.lines.map(l=>'• '+esc(l)).join('<br>')}</div><div class="small muted" style="margin-top:6px">${esc(g.tip)}</div><div class="small muted" style="margin-top:6px">Estimates, not lab numbers.</div></details>`;
+    }
+    if(i.kind==='water'){
+      h+=`<div class="small">${d.water} of ${S.waterGoal} glasses${d.water>=S.waterGoal?' ✓':''}</div>
+        <div class="dots">${Array.from({length:Math.max(S.waterGoal,d.water)},(_,n)=>`<div class="dot ${n<d.water?'f':''}"></div>`).join('')}</div>
+        <div class="seg"><button class="primary" data-act="water" data-v="1">+ glass</button><button data-act="water" data-v="-1" style="flex:0 0 64px;min-width:0">−</button></div>
+        <div class="small muted" style="margin-top:6px">First glass with coffee. Check again at supper.</div>`;
+    }
+    if(i.kind==='review'){
+      if(!done){
+        h+=`<div class="nudge">${PRE.review}</div>`;
+        REVIEW_QS.forEach((q,n)=>{h+=`<div class="q"><label for="rv${n}">${esc(q)}</label><textarea id="rv${n}" rows="1">${esc(d.review[n])}</textarea></div>`;});
+        h+=`<div class="seg"><button class="primary" data-act="review">Close the day</button></div>`;
+      }else{
+        h+=`<div class="small muted" style="margin-top:6px">Day reviewed. <button class="link" data-act="toggle" data-id="review">undo</button></div>`;
+      }
+    }
+    h+=`</div></div>`;
+  });
+
+  if(allDone)h+=`<div class="toast" style="background:var(--ok-bg);border-color:var(--green)">Day complete. Nothing left to prove tonight.</div>`;
+
+  h+=`<div class="foot small muted">Gain ${GAIN} for each item, lose ${LOSS} for each one missed at day's end.<br>Rank never drops. Only points do.<br>
+    <div class="row" style="justify-content:center;margin-top:8px"><span>Water goal</span><button data-act="goal" data-v="-1" style="min-width:48px">−</button><b>${S.waterGoal}</b><button data-act="goal" data-v="1" style="min-width:48px">+</button><span>glasses</span></div>
+    <button data-act="export">${showExport?'Hide my data':'Show my data to copy'}</button>
+    ${showExport?`<textarea id="exp" rows="5" readonly onfocus="this.select()">${esc(JSON.stringify(S))}</textarea>`:''}</div>`;
+  document.getElementById('app').innerHTML=h;
+  const keep=window.__scroll;
+}
+
+/* ---------- events ---------- */
+document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-act]');
+  if(b){
+    const a=b.dataset.act,id=b.dataset.id,v=b.dataset.v;
+    if(a==='p-open'){openPlayer();return;}
+    else if(a==='p-next'){playerNext();return;}
+    else if(a==='p-back'){playerBack();return;}
+    else if(a==='p-add'){playerAdd();return;}
+    else if(a==='p-quit'){closePlayer();return;}
+    if(a==='toggle')toggle(id);
+    else if(a==='mode'){day(todayKey()).mode=v;save();render();}
+    else if(a==='excuse'){openExcuse=!openExcuse;render();}
+    else if(a==='meal')setMeal(id,v);
+    else if(a==='mealopen'){openMeal=id;render();}
+    else if(a==='water')setWater(day(todayKey()).water+Number(v));
+    else if(a==='review')setLog(todayKey(),'review',GAIN);
+    else if(a==='theme'){S.theme=v;save();applyTheme();render();}
+    else if(a==='goal'){const n=S.waterGoal+Number(v);if(n>=1&&n<=20){S.waterGoal=n;save();render();}}
+    else if(a==='export'){showExport=!showExport;render();}
+    return;
+  }
+  if(e.target.id==='wtb'){
+    const n=parseFloat(document.getElementById('wt').value);
+    if(n>50&&n<600){S.weight=n;if(!S.startWeight)S.startWeight=n;save();render();}
+  }
+});
+document.addEventListener('change',e=>{
+  const t=e.target,d=day(todayKey());
+  if(t.id==='int'){d.intention=t.value;save();}
+  else if(/^rv\d$/.test(t.id)){d.review[Number(t.id[2])]=t.value;save();}
+});
+
+settle();
+applyTheme();
+render();
+if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script>
+</body>
+</html>
