@@ -125,7 +125,7 @@ details.settings summary{cursor:pointer}
 .frow.info:not(.now){opacity:.75}
 .fl{flex:1;font-size:14px}
 .fnow{font-size:10px;letter-spacing:.08em;color:var(--gold);font-weight:700}
-#nav button{flex:1;max-width:140px;min-height:50px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:6px 4px;font-size:11px;border-radius:14px}
+#nav button{flex:1;max-width:110px;min-height:50px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:6px 4px;font-size:11px;border-radius:14px}
 #nav button svg{display:block}
 #nav button.on{background:linear-gradient(180deg,var(--gold-hi),var(--gold) 55%,var(--gold-lo));color:var(--on-accent);font-weight:700;border-color:transparent}
 .big{font-size:30px;font-weight:700}
@@ -275,7 +275,7 @@ const GUIDE={
     macros:['≈ 650–750 kcal','P 45–55 g','C 30–45 g','F 20–25 g'],
     tip:'Seconds are fine if they are protein or veg. Takeout: protein and veg first, then half the fries or rice, skip the sugary drink.'}
 };
-const DAY_TARGET='Day targets (estimates for 220 lb, 5\u20199\u201d, 52, desk job): about 1,700–1,800 kcal and 130 g protein. That is roughly 1.2 lb a week, which matches your July 1 goal. Rough split: first meal 370 (+ add-on), supper 650–750, one snack 150–250 with 20–30 g protein.';
+const DAY_TARGET='These numbers are estimates for 220 lb, 5\u20199\u201d, 52, desk job: about 1,700\u20131,800 kcal and 130 g protein a day, which is roughly 1.1 to 1.2 lb a week. You are not counting calories, so the app does not measure them. The portion guide is built so first meal (about 370) plus supper (650\u2013750) plus coffee, a snack and drinks land near that. The real measure is your weekly weigh-in: about 1 lb a week down means the portions are right. Under 0.5 lb a week for three weeks means shrink them a little. Over 2 lb a week means eat a bit more.';
 const PRE={
   wake:'I get up every morning at 7:15 so I can shower and present myself for the day. A clean, groomed appearance ignites confidence.',
   water:'Keep drinking that water. It cleanses the body, makes your skin look healthier and keeps you hydrated through the night.',
@@ -313,6 +313,9 @@ function load(){try{const s=JSON.parse(localStorage.getItem(LS));if(s&&s.days)re
 let S=load();
 if(!S.startWeight){S.startWeight=START_WEIGHT;if(!S.weight)S.weight=START_WEIGHT;}
 if(!S.weeks)S.weeks={};
+if(!S.passes)S.passes=[];
+if(!S.waist)S.waist=[];
+if(!S.jeans)S.jeans=[];
 function applyTheme(){
   const t=THEMES.find(x=>x.id===S.theme)||THEMES[0];
   document.documentElement.setAttribute('data-theme',t.id);
@@ -366,7 +369,7 @@ function settle(){
   let guard=0;
   while(k<t&&guard++<800){
     const d=day(k);
-    const miss=itemsFor(k).filter(i=>!i.bonus&&!d.log[i.id]).map(i=>i.id);
+    const miss=d.pass?[]:itemsFor(k).filter(i=>!i.bonus&&!d.log[i.id]).map(i=>i.id);
     if(miss.length)addPts(-LOSS*miss.length);
     d.missed=miss;S.settled=k;k=addDays(k,1);
   }
@@ -533,12 +536,12 @@ function hasLog(k){const d=S.days[k];return !!(d&&Object.keys(d.log).length);}
 function streaks(){
   const t=todayKey();let cur=0,k=hasLog(t)?t:addDays(t,-1),g=0;
   while(k>=S.start&&g++<800){
-    if(hasLog(k))cur++;else if(!isWeekend(k))break;
+    if(hasLog(k))cur++;else if(!isWeekend(k)&&!isPass(k))break;
     k=addDays(k,-1);
   }
   let best=0,run=0;
   for(let x=S.start,gg=0;x<=t&&gg++<800;x=addDays(x,1)){
-    if(hasLog(x))run++;else if(!isWeekend(x))run=0;
+    if(hasLog(x))run++;else if(!isWeekend(x)&&!isPass(x))run=0;
     best=Math.max(best,run);
   }
   return {cur,best:Math.max(best,cur)};
@@ -565,7 +568,7 @@ function weightChart(){
   s+=`<text x="${W-R}" y="${Y(GOAL.weight)-5}" font-size="9" text-anchor="end" fill="currentColor">goal ${GOAL.weight}</text>`;
   const tx=X(todayKey());
   s+=`<line x1="${tx}" x2="${tx}" y1="${T}" y2="${H-B}" stroke="currentColor" stroke-opacity=".3"/><text x="${Math.min(tx,W-R-14)}" y="${H-B+12}" font-size="9" text-anchor="middle" fill="currentColor">today</text>`;
-  if(tx-L>34)s+=`<text x="${L}" y="${H-B+12}" font-size="9" fill="currentColor">${fromKey(S.start).toLocaleDateString(undefined,{month:'short',day:'numeric'})}</text>`;
+  if(tx-L>62)s+=`<text x="${L}" y="${H-B+12}" font-size="9" fill="currentColor">${fromKey(S.start).toLocaleDateString(undefined,{month:'short',day:'numeric'})}</text>`;
   s+=`<text x="${W-R}" y="${H-B+12}" font-size="9" text-anchor="end" fill="currentColor">Jul 1</text>`;
   if(pts.length>1)s+=`<polyline fill="none" style="stroke:var(--gold)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" points="${pts.map(p=>X(p.k).toFixed(1)+','+Y(p.w).toFixed(1)).join(' ')}"/>`;
   pts.forEach((p,i)=>{s+=`<circle cx="${X(p.k).toFixed(1)}" cy="${Y(p.w).toFixed(1)}" r="${i===pts.length-1?4.5:3}" style="fill:var(--gold)"/>`;});
@@ -585,6 +588,7 @@ function heatmap(){
       if(k<=t&&k>=S.start){
         const d=S.days[k];
         if(d&&d.log.workout)fill='style="fill:var(--gold)"';
+        else if(d&&d.pass)fill='style="fill:var(--blue)" fill-opacity=".55"';
         else if(hasLog(k))fill='fill="currentColor" fill-opacity=".3"';
         else if(k<t&&!isWeekend(k))fill=`style="fill:${RED}" fill-opacity=".45"`;
       }
@@ -638,6 +642,11 @@ function renderSettings(){
   <div class="card"><div class="eyebrow">Daily water goal</div><div class="row" style="margin-top:8px"><button data-act="goal" data-v="-1" style="min-width:48px">−</button><b>${S.waterGoal}</b><button data-act="goal" data-v="1" style="min-width:48px">+</button><span>glasses</span></div></div>
   <div class="card"><div class="eyebrow">Your data</div><div class="small muted" style="margin:4px 0 8px">Everything is stored on this phone only. Copy it to keep a backup.</div><button data-act="export">${showExport?'Hide my data':'Show my data to copy'}</button>
     ${showExport?`<textarea id="exp" rows="5" readonly onfocus="this.select()">${esc(JSON.stringify(S))}</textarea>`:''}</div>
+  <div class="card"><div class="eyebrow">Restore from backup</div><div class="small muted" style="margin:4px 0 8px">Paste the text you copied from "Show my data to copy" to bring your data back, for example after re-adding the app.</div>
+    <textarea id="imp" rows="4" placeholder="Paste backup text here">${esc(importText)}</textarea>
+    ${importMsg?`<div class="nudge">${esc(importMsg)}</div>`:''}
+    <div class="seg"><button data-act="import">${importArmed?'Tap again to confirm restore':'Restore'}</button></div></div>
+  ${stagesCard()}
   <div class="card"><div class="eyebrow">How points work</div><div class="small muted" style="margin-top:4px">Gain ${GAIN} for each item you finish. Lose ${LOSS} for each required item missed at the end of the day. Your rank never drops, only your points do.</div></div>`;
 }
 function drawNav(){
@@ -646,8 +655,9 @@ function drawNav(){
    today:'<path d="M5 12.5l4.2 4.2L19 7"/><circle cx="12" cy="12" r="9.5"/>',
    water:'<path d="M12 3c3.5 4.2 6 7.2 6 10.2A6 6 0 0 1 6 13.2C6 10.2 8.5 7.2 12 3z"/>',
    stats:'<path d="M5 20V11M12 20V5M19 20v-6"/>',
+   day:'<rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',
    settings:'<path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2.2"/><circle cx="8" cy="17" r="2.2"/>'};
-  const T=[['today','Today'],['water','Water'],['stats','Stats'],['settings','Settings']];
+  const T=[['today','Today'],['day','Day'],['water','Water'],['stats','Stats'],['settings','Settings']];
   n.innerHTML=T.map(([v,l])=>`<button class="${view===v?'on':''}" data-act="view" data-v="${v}"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${I[v]}</svg><span>${l}</span></button>`).join('');
 }
 function renderStats(){
@@ -674,9 +684,10 @@ function renderStats(){
     <div style="margin-top:10px">${weightChart()}</div>
     <div class="small muted">Gold line is your weigh-ins. Dashed line is the pace that reaches ${GOAL.weight} lb by Jul 1. </div>
     <div class="row" style="margin-top:10px"><input id="wt" type="number" inputmode="decimal" step="0.1" placeholder="Add a weigh-in (lb)"><button id="wtb">Save</button></div></div>`;
+  h+=`<div class="card">${waistBlock(t)}</div>`;
   // workouts
   h+=`<div class="card"><div class="eyebrow">Workout consistency</div>
-    <div class="small muted" style="margin:4px 0 8px">Last 12 weeks. Gold = trained, grey = showed up but no workout, red = weekday missed.</div>${heatmap()}
+    <div class="small muted" style="margin:4px 0 8px">Last 12 weeks. Gold = trained, blue = rest pass, grey = showed up but no workout, red = weekday missed.</div>${heatmap()}
     <div class="eyebrow" style="margin-top:14px">Workouts per week</div>${barChart(wkCounts,wLabels,{goal:4})}
     <div class="small muted">Dashed line is 4 sessions a week. This week: ${wkCounts[7]}.</div></div>`;
   // water
@@ -807,7 +818,9 @@ function weeklyCard(k){
   h+=rec.w!=null?`<div class="row" style="align-items:baseline;gap:8px"><span class="big">${rec.w}</span><span class="muted">lb</span>${diff!=null?`<span class="small" style="margin-left:auto;color:${diff<=0?'var(--green)':'var(--gold)'}">${diff<=0?'−':'+'}${Math.abs(diff).toFixed(1)} lb vs last weigh-in</span>`:''}</div>`:'';
   h+=`<div class="row" style="margin-top:8px"><input id="wwt" type="number" inputmode="decimal" step="0.1" placeholder="${rec.w!=null?'Change this week’s weight (lb)':'This week’s weight (lb)'}"><button id="wwtb">Save</button></div>`;
   h+=`<div class="stats"><div class="stat"><b>${st.wo}</b><span>workouts</span></div><div class="stat"><b>${st.water==null?'–':st.water.toFixed(1)}</b><span>glasses a day</span></div><div class="stat"><b>${st.best?Math.round(st.best.p*100)+'%':'–'}</b><span>${st.best?esc(st.best.t.toLowerCase()):'best habit'}</span></div></div>`;
+  {const pm=paceMsg();if(pm)h+=`<div class="nudge"><b>Pace check.</b> ${esc(pm)}</div>`;}
   if(st.worst&&st.best&&st.worst.t!==st.best.t)h+=`<div class="small muted" style="margin-top:8px">Needs attention: <b>${esc(st.worst.t)}</b> (${Math.round(st.worst.p*100)}%).</div>`;
+  if(monthlyDue(k))h+=waistBlock(k,true);
   if(!rec.done){
     ['What worked this week?','What got in the way?','One change for next week'].forEach((q,n)=>{h+=`<div class="q"><label for="wk${n}">${q}</label><textarea id="wk${n}" rows="1">${esc(rec.review[n])}</textarea></div>`;});
     h+=`<div class="seg"><button class="primary" data-act="weekclose">Close the week · +${GAIN}</button></div>`;
@@ -815,10 +828,81 @@ function weeklyCard(k){
   return h+`</div>`;
 }
 
+
+/* ---------- rest passes, waist and jeans, pace check, import ---------- */
+const PASSES_PER_MONTH=2;
+const isPass=k=>!!((S.days[k]||{}).pass);
+const passesUsed=k=>S.passes.filter(x=>x.slice(0,7)===k.slice(0,7)).length;
+function usePass(){const k=todayKey();if(isPass(k)||passesUsed(k)>=PASSES_PER_MONTH)return;day(k).pass=true;S.passes.push(k);save();render();}
+function undoPass(){const k=todayKey();day(k).pass=false;S.passes=S.passes.filter(x=>x!==k);save();render();}
+function passCard(k){
+  const used=passesUsed(k),left=PASSES_PER_MONTH-used;
+  if(isPass(k))return `<div class="banner"><b>Rest pass active today.</b> No penalties tonight and your streak stays safe. You can still log what you do and earn points. <button class="link" data-act="undopass">Cancel the pass</button></div>`;
+  return `<details class="card" style="margin-top:12px"><summary class="small">Sick or traveling? Rest pass (${left} of ${PASSES_PER_MONTH} left this month)</summary><div class="small muted" style="margin-top:6px">A pass pauses penalties for the day and keeps your streak. Use it when you are sick, traveling, or working overtime. It is not for a day you simply don\u2019t feel like it; the 10-minute walk is for that.</div>${left>0?'<div class="seg"><button data-act="usepass">Use a pass today</button></div>':'<div class="small muted" style="margin-top:6px">No passes left this month.</div>'}</details>`;
+}
+function latestWaist(){return S.waist.length?S.waist[S.waist.length-1]:null;}
+function monthlyDue(k){const l=latestWaist();return !l||(fromKey(k)-fromKey(l.k))/864e5>=27;}
+function addWaist(v){const k=todayKey(),e=S.waist.find(x=>x.k===k);if(e)e.v=v;else S.waist.push({k,v});S.waist.sort((a,b)=>a.k<b.k?-1:1);}
+function waistBlock(k,compact){
+  const l=latestWaist(),first=S.waist[0];
+  let h=`<div class="eyebrow"${compact?' style="margin-top:14px"':''}>Waist and jeans</div>`;
+  if(l)h+=`<div class="row" style="align-items:baseline;gap:8px;margin-top:4px"><span class="big">${l.v}</span><span class="muted">in</span>${first&&first!==l?`<span class="small" style="margin-left:auto;color:${l.v<=first.v?'var(--green)':'var(--gold)'}">${l.v<=first.v?'−':'+'}${Math.abs(l.v-first.v).toFixed(1)} in since ${fromKey(first.k).toLocaleDateString(undefined,{month:'short',day:'numeric'})}</span>`:''}</div>`;
+  h+=`<div class="small muted" style="margin:4px 0 8px">Measure at the belly button, relaxed, once a month. Your goal is the waistline, so this matters as much as the scale.</div>
+   <div class="row"><input id="wst" type="number" inputmode="decimal" step="0.1" placeholder="Waist (inches)"><button id="wstb">Save</button></div>`;
+  const j=S.jeans.length?S.jeans[S.jeans.length-1]:null;
+  h+=`<div class="small" style="margin-top:12px"><b>Jeans test.</b> ${j?'Last try-on, '+fromKey(j.k).toLocaleDateString(undefined,{month:'short',day:'numeric'})+': <b>'+({tight:'too tight',closer:'getting closer',fits:'they fit!'}[j.v])+'</b>.':'Try on the jeans or a dress shirt and log how they fit.'}</div>
+   <div class="seg"><button data-act="jeans" data-v="tight">Too tight</button><button data-act="jeans" data-v="closer">Closer</button><button data-act="jeans" data-v="fits">Fits!</button></div>`;
+  if(S.waist.length>1)h+=`<div style="margin-top:10px">${waistChart()}</div>`;
+  return h;
+}
+function waistChart(){
+  const pts=S.waist,W=340,H=110,L=34,R=10,T=10,B=18;
+  const vs=pts.map(p=>p.v),lo=Math.floor(Math.min(...vs)-1),hi=Math.ceil(Math.max(...vs)+1);
+  const t0=fromKey(pts[0].k).getTime(),t1=Math.max(fromKey(pts[pts.length-1].k).getTime(),t0+864e5*7);
+  const X=k=>L+(fromKey(k).getTime()-t0)/(t1-t0)*(W-L-R),Y=v=>T+(hi-v)/(hi-lo)*(H-T-B);
+  let s=`<svg viewBox="0 0 ${W} ${H}" width="100%" style="color:var(--muted)"><text x="${L-5}" y="${Y(hi)+3}" font-size="9" text-anchor="end" fill="currentColor">${hi}</text><text x="${L-5}" y="${Y(lo)+3}" font-size="9" text-anchor="end" fill="currentColor">${lo}</text>`;
+  s+=`<line x1="${L}" x2="${W-R}" y1="${H-B}" y2="${H-B}" stroke="currentColor" stroke-opacity=".25"/>`;
+  s+=`<polyline fill="none" style="stroke:var(--gold)" stroke-width="2.5" stroke-linejoin="round" points="${pts.map(p=>X(p.k).toFixed(1)+','+Y(p.v).toFixed(1)).join(' ')}"/>`;
+  pts.forEach(p=>{s+=`<circle cx="${X(p.k).toFixed(1)}" cy="${Y(p.v).toFixed(1)}" r="3.5" style="fill:var(--gold)"/>`;});
+  return s+'</svg>';
+}
+function paceMsg(){
+  const arr=wList();if(arr.length<2)return null;
+  const a=arr[arr.length-2],b=arr[arr.length-1],days=(fromKey(b.k)-fromKey(a.k))/864e5;
+  if(days<5)return null;
+  const rate=(a.w-b.w)/days*7;
+  // longer view: first to latest
+  const f=arr[0],tot=(fromKey(b.k)-fromKey(f.k))/864e5,avg=tot>=14?(f.w-b.w)/tot*7:null;
+  const r=avg!=null?avg:rate;
+  let msg;
+  if(r>2)msg='Faster than planned ('+r.toFixed(1)+' lb a week). Eat a little more, especially protein, so the loss comes from fat and not muscle.';
+  else if(r>=0.5)msg='On pace ('+r.toFixed(1)+' lb a week). Keep your portions as they are.';
+  else if(avg!=null&&tot>=21)msg='Slower than planned ('+r.toFixed(1)+' lb a week over '+Math.round(tot/7)+' weeks). For one week: be strict with "on plan" portions, drop the extra snack, and take a quarter less carbs at supper. Then re-weigh.';
+  else msg='Early days ('+r.toFixed(1)+' lb a week). Weight bounces; judge the trend after three weeks.';
+  return msg;
+}
+let importText='',importArmed=false,importMsg='';
+function tryImport(){
+  let o;try{o=JSON.parse(importText);}catch(e){importMsg='That is not valid backup text. Paste all of it, from the first { to the last }.';importArmed=false;return;}
+  if(!o||typeof o!=='object'||typeof o.days!=='object'||typeof o.start!=='string'||typeof o.points!=='number'){importMsg='That does not look like a Steadfast backup.';importArmed=false;return;}
+  if(!importArmed){importArmed=true;importMsg='This replaces everything on this phone with the backup. Tap Restore again to confirm.';return;}
+  S=o;if(!S.weeks)S.weeks={};if(!S.passes)S.passes=[];if(!S.waist)S.waist=[];if(!S.jeans)S.jeans=[];
+  S.days=S.days||{};save();importText='';importArmed=false;importMsg='Restored.';settle();
+}
+function stagesCard(){
+  const ri=Math.min(RANKS.length-1,Math.max(S.bestRank||0,rankIdx(S.points)));
+  return `<div class="card"><div class="eyebrow">The five stages</div>${RANKS.map((r,i)=>`<div class="row" style="align-items:flex-start;margin-top:10px;gap:12px;${i===ri?'':'opacity:.8'}"><div class="badge" style="width:44px;height:44px">${badge(i,44)}</div><div class="small"><b>${i+1}. ${r.n}</b> <span class="muted">· ${r.min} pts · ${r.sym}</span><div class="muted">${esc(r.mean)}</div></div></div>`).join('')}</div>`;
+}
+function renderDay(){
+  return `<div class="card"><div class="eyebrow">Your day</div><div class="small" id="fsum" style="margin-top:4px">${flowSummary()}</div><div id="flow" style="margin-top:10px">${flowRows()}</div></div>
+  <div class="small muted" style="margin-top:12px">The mid-day reset, wind-down and weekly weigh-in are bonus items with no penalty. Your phone reminders come from Google Calendar.</div>`;
+}
+
 /* ---------- render ---------- */
 function render(){
   drawNav();drawTop();
   if(view==='stats'){document.getElementById('app').innerHTML=renderStats();return;}
+  if(view==='day'){document.getElementById('app').innerHTML=renderDay();return;}
   if(view==='water'){document.getElementById('app').innerHTML=renderWater();return;}
   if(view==='settings'){document.getElementById('app').innerHTML=renderSettings();return;}
   const k=todayKey(),d=day(k),items=itemsFor(k);
@@ -835,7 +919,7 @@ function render(){
   if(toast){h+=`<div class="toast">${esc(toast)}</div>`;toast='';}
   if(slipped&&!d.log.workout)h+=`<div class="banner"><b>${slipped2?'Two misses in a row is how drifting starts.':'Yesterday\u2019s workout slipped.'}</b> Never miss twice. You do not need a perfect day, only ten minutes of fresh air.<div class="seg"><button class="primary" data-act="comeback">Start the 10-minute walk</button></div></div>`;
   if((dow(k)===0||dow(k)===1)&&!(S.weeks[reviewWeekKey(k)]||{}).done)h+=weeklyCard(k);
-  h+=`<details class="card flow" ${S.flowOpen===false?'':'open'} ontoggle="S.flowOpen=this.open;save()"><summary><span class="eyebrow">Your day</span><div class="small" id="fsum" style="margin-top:4px">${flowSummary()}</div></summary><div id="flow" style="margin-top:8px">${flowRows()}</div></details>`;
+  h+=passCard(k);
 
   // why / progress
   const w=S.weight,sw=S.startWeight;
@@ -856,15 +940,13 @@ function render(){
 
   h+=`<details class="card" style="margin-top:12px"><summary class="small">Day targets</summary><div class="small muted" style="margin-top:6px">${esc(DAY_TARGET)}</div></details>`;
   h+=`<details class="card" style="margin-top:12px"><summary class="small">Takeout guide</summary><div class="small" style="margin-top:6px">${TAKEOUT.map(t=>'<div style="margin-top:6px"><b>'+esc(t[0])+'</b> '+esc(t[1])+'</div>').join('')}</div></details>`;
-  h+=`<details class="card" style="margin-top:12px"><summary class="small">The five stages</summary>${RANKS.map((r,i)=>`<div class="row" style="align-items:flex-start;margin-top:10px;gap:12px;${i===ri?'':'opacity:.8'}"><div class="badge" style="width:44px;height:44px">${badge(i,44)}</div><div class="small"><b>${i+1}. ${r.n}</b> <span class="muted">· ${r.min} pts · ${r.sym}</span><div class="muted">${esc(r.mean)}</div></div></div>`).join('')}</details>`;
   // morning intention + stoic prompt
   h+=`<div class="card">
     <div class="eyebrow">Today's Stoic practice</div>
     <div class="t" style="margin-top:4px">${esc(prompt.t)}</div>
     <div class="quote">${esc(prompt.x)}</div>
     <div class="small muted" style="margin-top:4px">${esc(prompt.s)} (paraphrased)</div>
-    <div class="q"><label for="int">My intention: the one thing I control today</label>
-    <textarea id="int" rows="2" placeholder="e.g. Start the workout at 9, however I feel.">${esc(d.intention)}</textarea></div>
+
   </div>`;
 
   // tasks
@@ -949,6 +1031,10 @@ document.addEventListener('click',e=>{
   if(b){
     const a=b.dataset.act,id=b.dataset.id,v=b.dataset.v;
     if(a==='p-open'){openPlayer();return;}
+    else if(a==='usepass'){usePass();return;}
+    else if(a==='undopass'){undoPass();return;}
+    else if(a==='jeans'){S.jeans.push({k:todayKey(),v});save();render();return;}
+    else if(a==='import'){const ta=document.getElementById('imp');if(ta)importText=ta.value;tryImport();render();return;}
     else if(a==='comeback'){day(todayKey()).mode='10';save();openPlayer();return;}
     else if(a==='routine'){openRoutine(id,v);return;}
     else if(a==='p-next'){playerNext();return;}
@@ -970,6 +1056,7 @@ document.addEventListener('click',e=>{
     return;
   }
   if(e.target.id==='wwtb'){const n=parseFloat(document.getElementById('wwt').value);if(n>50&&n<600){logWeight(n);weekRec(reviewWeekKey(todayKey())).w=n;save();render();}}
+  if(e.target.id==='wstb'){const n=parseFloat(document.getElementById('wst').value);if(n>15&&n<90){addWaist(n);save();render();}}
   if(e.target.id==='wtb'){
     const n=parseFloat(document.getElementById('wt').value);
     if(n>50&&n<600){logWeight(n);save();render();}
@@ -978,6 +1065,7 @@ document.addEventListener('click',e=>{
 document.addEventListener('change',e=>{
   const t=e.target,d=day(todayKey());
   if(t.id==='int'){d.intention=t.value;save();}
+  else if(t.id==='imp'){importText=t.value;}
   else if(/^rv\d$/.test(t.id)){d.review[Number(t.id[2])]=t.value;save();}
   else if(/^wk\d$/.test(t.id)){weekRec(reviewWeekKey(todayKey())).review[Number(t.id[2])]=t.value;save();}
 });
@@ -985,7 +1073,7 @@ document.addEventListener('change',e=>{
 settle();
 applyTheme();
 render();
-setInterval(()=>{if(view!=='today'||(G&&!G.done))return;const f=document.getElementById('flow'),m=document.getElementById('fsum');if(f&&m){f.innerHTML=flowRows();m.innerHTML=flowSummary();}},30000);
+setInterval(()=>{if(view!=='day'||(G&&!G.done))return;const f=document.getElementById('flow'),m=document.getElementById('fsum');if(f&&m){f.innerHTML=flowRows();m.innerHTML=flowSummary();}},30000);
 if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script>
 </body>
